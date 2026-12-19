@@ -1,15 +1,18 @@
-import { type Sample, throwVelocity } from './drag';
+import { isTap, type Sample, throwVelocity } from './drag';
 import { drawFalafel } from './draw';
 import { createOutline, inertiaPerMass, type Point } from './outline';
 import { type Body, type Shape, Simulation, type Size, STEP, stepBody } from './physics';
 import { needsPermission, requestPermission, watchGravity } from './tilt';
-import { createTooltip, placeTooltip } from './tooltip';
+import { Tooltip } from './tooltip';
 
 const SEED = 7;
 const MAX_RADIUS = 48;
 const MAX_VIEWPORT_PART = 0.15;
 /** Enough for the falafel to come to rest from just above the floor. */
 const SETTLE_STEPS = 5 / STEP;
+const GREETING = "Felafel! Rollin', vibin'!";
+/** In milliseconds. */
+const GREETING_TIME = 2000;
 const DOWN: Point = { x: 0, y: 1 };
 const WEIGHTLESS: Point = { x: 0, y: 0 };
 
@@ -68,7 +71,6 @@ interface Grab {
   pointerId: number;
   /** From the pointer to the center of the falafel. */
   offset: Point;
-  trail: Sample[];
 }
 
 class Roller {
@@ -77,13 +79,15 @@ class Roller {
   readonly #simulation: Simulation;
   readonly #canvas: HTMLCanvasElement;
   readonly #onDenied: () => void;
-  readonly #tooltip = createTooltip();
-  readonly #tooltipSize: Size;
+  readonly #tooltip: Tooltip;
   #size: Size;
   #gravity: Point;
   #stopWatching: () => void;
   #needsPermission = needsPermission();
   #grab: Grab | undefined;
+  /** Where the pointer was since the last grab started. */
+  #trail: Sample[] = [];
+  #greetingEnd = 0;
   /** The ID of the next animation frame, or 0 while the falafel waits for the first touch. */
   #nextFrame = 0;
   #lastFrame = 0;
@@ -98,8 +102,8 @@ class Roller {
     this.#simulation = new Simulation(this.#shape, still(size.width / 2, this.#radius));
     this.#canvas = this.#createCanvas();
     this.#listen();
-    root.append(this.#canvas, this.#tooltip);
-    this.#tooltipSize = { width: this.#tooltip.offsetWidth, height: this.#tooltip.offsetHeight };
+    root.append(this.#canvas);
+    this.#tooltip = new Tooltip(root);
     this.#stopWatching = this.#watch();
 
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.#placeAtRest();
@@ -136,7 +140,8 @@ class Roller {
       if (this.#grab || event.button !== 0) return;
       const { x, y } = this.#simulation.body;
       const offset = { x: x - event.clientX, y: y - event.clientY };
-      this.#grab = { pointerId: event.pointerId, offset, trail: [] };
+      this.#grab = { pointerId: event.pointerId, offset };
+      this.#trail = [sample(event)];
       canvas.setPointerCapture(event.pointerId);
       canvas.style.cursor = 'grabbing';
       this.#run();
@@ -146,10 +151,13 @@ class Roller {
     });
     // This event also follows a `pointercancel`.
     canvas.addEventListener('lostpointercapture', (event) => {
-      if (event.pointerId === this.#grab?.pointerId) this.#release(this.#grab, event.timeStamp);
+      if (event.pointerId === this.#grab?.pointerId) this.#release(event.timeStamp);
     });
     canvas.addEventListener('click', () => {
+      // A mouse also clicks at the end of a drag.
+      if (!isTap(this.#trail)) return;
       if (this.#needsPermission) void this.#askPermission();
+      else this.#greet();
     });
     // The focus and the text selection of the page stay as they are.
     canvas.addEventListener('mousedown', (event) => {
@@ -171,6 +179,7 @@ class Roller {
       // A listener from before the grant can stay silent.
       this.#stopWatching();
       this.#stopWatching = this.#watch();
+      this.#greet();
     } else {
       this.#stopWatching();
       cancelAnimationFrame(this.#nextFrame);
@@ -178,16 +187,20 @@ class Roller {
     }
   }
 
-  #carry({ offset, trail }: Grab, { clientX, clientY, timeStamp }: PointerEvent): void {
-    trail.push({ time: timeStamp, x: clientX, y: clientY });
+  #greet(): void {
+    this.#greetingEnd = performance.now() + GREETING_TIME;
+  }
+
+  #carry({ offset }: Grab, event: PointerEvent): void {
+    this.#trail.push(sample(event));
     const { angle } = this.#simulation.body;
-    const held = { ...still(clientX + offset.x, clientY + offset.y), angle };
+    const held = { ...still(event.clientX + offset.x, event.clientY + offset.y), angle };
     // A step without gravity only pushes the falafel back inside the walls.
     this.#simulation.body = stepBody(held, this.#shape, this.#size, WEIGHTLESS);
   }
 
-  #release({ trail }: Grab, time: number): void {
-    const { x: vx, y: vy } = throwVelocity(trail, time);
+  #release(time: number): void {
+    const { x: vx, y: vy } = throwVelocity(this.#trail, time);
     this.#simulation.body = { ...this.#simulation.body, vx, vy, spin: 0 };
     this.#grab = undefined;
     this.#canvas.style.cursor = 'grab';
@@ -219,17 +232,21 @@ class Roller {
     const { body } = this.#simulation;
     const left = body.x - this.#radius;
     const top = body.y - this.#radius;
-    this.#canvas.style.transform = `${translate(left, top)} rotate(${String(body.angle)}rad)`;
+    this.#canvas.style.transform = `translate(${String(left)}px, ${String(top)}px) rotate(${String(body.angle)}rad)`;
 
-    if (this.#needsPermission || !this.#nextFrame) {
-      const { x, y } = placeTooltip(body, this.#radius, this.#tooltipSize, this.#size);
-      this.#tooltip.style.transform = translate(x, y);
-    } else this.#tooltip.remove();
+    const text = this.#tooltipText();
+    if (text) this.#tooltip.show(text, body, this.#radius, this.#size);
+    else this.#tooltip.hide();
+  }
+
+  #tooltipText(): string | undefined {
+    if (this.#needsPermission || !this.#nextFrame) return 'tap me';
+    return performance.now() < this.#greetingEnd ? GREETING : undefined;
   }
 }
 
-function translate(x: number, y: number): string {
-  return `translate(${String(x)}px, ${String(y)}px)`;
+function sample({ timeStamp, clientX, clientY }: PointerEvent): Sample {
+  return { time: timeStamp, x: clientX, y: clientY };
 }
 
 function still(x: number, y: number): Body {

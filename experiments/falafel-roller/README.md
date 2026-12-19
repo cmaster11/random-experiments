@@ -27,7 +27,10 @@ Only a visitor with a device that supports tilt sees it:
 
 Browsers give the tilt only to pages on `https`.
 
-If the visitor prefers reduced motion, the falafel lies still at the bottom until the first touch.
+If the visitor prefers reduced motion, the falafel lies still at the bottom until the first touch. The
+tooltip `tap me` shows there too.
+
+Each tap on the falafel shows a greeting for two seconds.
 
 ## Develop
 

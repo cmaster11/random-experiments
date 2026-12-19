@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const SCRIPT = '<script src="/falafel.js"></script>';
 const HOST = '[data-falafel-roller]';
+const GREETING = "Felafel! Rollin', vibin'!";
 
 interface HostPage {
   head?: string;
@@ -35,7 +36,7 @@ async function openWithFalafel(page: Page, host?: HostPage) {
   await expect(page.locator(`${HOST} canvas`)).toBeVisible();
 }
 
-type Answer = 'granted' | 'denied' | 'failed';
+type Answer = 'granted' | 'denied' | 'failed' | 'pending';
 
 /** Makes the browser ask for the permission, as iOS does. */
 async function stubPermission(page: Page, answer: Answer) {
@@ -44,6 +45,7 @@ async function stubPermission(page: Page, answer: Answer) {
       requestPermission: () => {
         const { dataset } = document.documentElement;
         dataset.requests = String(Number(dataset.requests ?? 0) + 1);
+        if (result === 'pending') return new Promise(() => undefined);
         return result === 'failed' ? Promise.reject(new Error(result)) : Promise.resolve(result);
       },
     });
@@ -138,6 +140,22 @@ async function grab(page: Page) {
   const { x, y } = await falafel(page);
   await page.mouse.move(x, y);
   await page.mouse.down();
+}
+
+async function tap(page: Page) {
+  await grab(page);
+  await page.mouse.up();
+}
+
+async function expectTooltipInside(page: Page, text: string, width: number, height: number) {
+  const box = await page.getByText(text, { exact: true }).boundingBox();
+  const ball = await falafel(page);
+  if (!box) throw new Error('No tooltip');
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  expect(box.y + box.height <= ball.top || box.y >= ball.bottom).toBe(true);
 }
 
 test.describe('who sees the falafel', () => {
@@ -252,8 +270,7 @@ test.describe('the host page', () => {
   test('keeps its focus', async ({ page }) => {
     await openWithFalafel(page, { body: `<input autofocus />${SCRIPT}` });
     await page.waitForTimeout(3000);
-    await grab(page);
-    await page.mouse.up();
+    await tap(page);
     await expect(page.locator('input')).toBeFocused();
   });
 
@@ -300,7 +317,7 @@ test.describe('the host page', () => {
 });
 
 test.describe('the tap', () => {
-  test('asks for the permission, and the tooltip goes away', async ({ page }) => {
+  test('asks for the permission, and the greeting replaces the tooltip', async ({ page }) => {
     await stubPermission(page, 'granted');
     await openHost(page);
     const tooltip = page.getByText('tap me', { exact: true });
@@ -308,9 +325,9 @@ test.describe('the tap', () => {
     await page.waitForTimeout(3000);
     expect(await requests(page)).toBe(0);
 
-    await grab(page);
-    await page.mouse.up();
+    await tap(page);
     await expect(tooltip).toHaveCount(0);
+    await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
     expect(await requests(page)).toBe(1);
 
     const before = await falafel(page);
@@ -329,8 +346,7 @@ test.describe('the tap', () => {
       expect((await activity(page)).listeners).toBe(1);
       await page.waitForTimeout(3000);
 
-      await grab(page);
-      await page.mouse.up();
+      await tap(page);
       await expect(page.locator(HOST)).toHaveCount(0);
       const { frames, listeners } = await activity(page);
       expect(listeners).toBe(0);
@@ -376,14 +392,83 @@ test.describe('the tap', () => {
       await grab(page);
       await page.mouse.move(x, y, { steps: 10 });
       await page.waitForTimeout(100);
-      const box = await page.getByText('tap me').boundingBox();
-      const ball = await falafel(page);
-      if (!box) throw new Error('No tooltip');
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(120);
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y + box.height).toBeLessThanOrEqual(400);
-      expect(box.y + box.height <= ball.top || box.y >= ball.bottom).toBe(true);
+      await expectTooltipInside(page, 'tap me', 120, 400);
+    });
+  }
+});
+
+test.describe('the greeting', () => {
+  test('shows for 2 s after a tap', async ({ page }) => {
+    await openWithFalafel(page);
+    await page.waitForTimeout(3000);
+    await tap(page);
+    const greeting = page.getByText(GREETING, { exact: true });
+    await expect(greeting).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(greeting).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(await greeting.count()).toBe(0);
+  });
+
+  test('a second tap starts the 2 s again', async ({ page }) => {
+    await openWithFalafel(page);
+    await page.waitForTimeout(3000);
+    await tap(page);
+    await page.waitForTimeout(1300);
+    await tap(page);
+    await page.waitForTimeout(1300);
+    const greeting = page.getByText(GREETING, { exact: true });
+    expect(await greeting.count()).toBe(1);
+    await expect(greeting).toHaveCount(0, { timeout: 1500 });
+  });
+
+  test('a drag does not show it', async ({ page }) => {
+    await openWithFalafel(page);
+    await page.waitForTimeout(3000);
+    await grab(page);
+    const { x, y } = await falafel(page);
+    await page.mouse.move(x, y - 30, { steps: 5 });
+    await page.mouse.move(x, y);
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    expect(await page.getByText(GREETING).count()).toBe(0);
+  });
+
+  test('waits for the answer of the visitor', async ({ page }) => {
+    await stubPermission(page, 'pending');
+    await openHost(page);
+    await page.waitForTimeout(3000);
+    await tap(page);
+    await page.waitForTimeout(200);
+    await expect(page.getByText('tap me', { exact: true })).toBeVisible();
+    expect(await page.getByText(GREETING).count()).toBe(0);
+  });
+
+  test('shows after the tap that starts the reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openWithFalafel(page);
+    await tap(page);
+    await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
+    await expect(page.getByText('tap me')).toHaveCount(0);
+  });
+
+  for (const [corner, beta, gamma] of [
+    ['top left', -45, -60],
+    ['top right', -45, 60],
+    ['bottom left', 45, -60],
+    ['bottom right', 45, 60],
+  ] as const) {
+    test(`stays inside the viewport at the ${corner}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openWithFalafel(page);
+      await turnPhone(page, beta, gamma);
+      await page.waitForTimeout(4000);
+      await tap(page);
+      await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
+      const { x, y } = await falafel(page);
+      expect(x < 60 || x > 330).toBe(true);
+      expect(y < 60 || y > 784).toBe(true);
+      await expectTooltipInside(page, GREETING, 390, 844);
     });
   }
 });

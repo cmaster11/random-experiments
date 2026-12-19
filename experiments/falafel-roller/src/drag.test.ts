@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { throwVelocity } from './drag';
+import { isTap, throwVelocity } from './drag';
 
 test('a steady drag throws at the speed of the pointer', () => {
   const trail = [0, 20, 40, 60, 80, 100, 120].map((time) => ({ time, x: time * 2, y: -time }));
@@ -29,4 +29,43 @@ test('a pause before the release gives no throw', () => {
 
 test('a tap gives no throw', () => {
   expect(throwVelocity([{ time: 70, x: 5, y: 5 }], 70)).toEqual({ x: 0, y: 0 });
+});
+
+test('a drag within one tick of a coarse clock gives no throw', () => {
+  const trail = [
+    { time: 100, x: 0, y: 0 },
+    { time: 100, x: 40, y: 0 },
+  ];
+  expect(throwVelocity(trail, 100)).toEqual({ x: 0, y: 0 });
+});
+
+test.each([
+  ['still', [{ time: 0, x: 50, y: 50 }], true],
+  [
+    'shaky',
+    [
+      { time: 0, x: 50, y: 50 },
+      { time: 10, x: 55, y: 45 },
+    ],
+    true,
+  ],
+  [
+    'dragged',
+    [
+      { time: 0, x: 50, y: 50 },
+      { time: 10, x: 50, y: 62 },
+    ],
+    false,
+  ],
+  [
+    'dragged and back',
+    [
+      { time: 0, x: 50, y: 50 },
+      { time: 10, x: 90, y: 50 },
+      { time: 20, x: 50, y: 50 },
+    ],
+    false,
+  ],
+])('a %s pointer is a tap or not', (_name, trail, expected) => {
+  expect(isTap(trail)).toBe(expected);
 });
