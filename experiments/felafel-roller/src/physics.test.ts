@@ -84,12 +84,12 @@ test('wobbles while it rolls', () => {
   expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(2);
 });
 
-test('a small tilt does not move a falafel on its flat side', () => {
+test('a small tilt does not move a felafel on its flat side', () => {
   const body = last(run(resting, 2, { x: 0.02, y: 1 }));
   expect(Math.abs(body.x - resting.x)).toBeLessThan(5);
 });
 
-test('a steady tilt does not make a resting falafel creep', () => {
+test('a steady tilt does not make a resting felafel creep', () => {
   const body = last(run(resting, 10, { x: 0.1, y: 1 }));
   expect(Math.abs(body.x - resting.x)).toBeLessThan(0.5);
 });

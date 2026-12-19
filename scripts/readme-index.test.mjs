@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import { renderIndex, replaceIndex, updateReadme } from './readme-index.mjs';
 
 const valid = {
-  title: 'Falafel roller',
-  description: 'A falafel that rolls.',
+  title: 'Felafel roller',
+  description: 'A felafel that rolls.',
   emoji: '🧆',
   created: '2026-12-19',
   site: 'dist',
@@ -19,7 +19,7 @@ const staleReadme = 'a\n<!-- experiments:start -->\nold\n<!-- experiments:end --
 async function createRepo(t) {
   const root = await mkdtemp(join(tmpdir(), 'readme-index-'));
   t.after(() => rm(root, { recursive: true }));
-  const folder = join(root, 'experiments', 'falafel-roller');
+  const folder = join(root, 'experiments', 'felafel-roller');
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, 'experiment.json'), JSON.stringify(valid));
   await writeFile(join(root, 'README.md'), staleReadme);
@@ -27,9 +27,9 @@ async function createRepo(t) {
 }
 
 test('links the live page and the source', () => {
-  const index = renderIndex([{ slug: 'falafel-roller', ...valid }]);
-  assert.match(index, /https:\/\/cmaster11\.github\.io\/random-experiments\/falafel-roller\//);
-  assert.match(index, /\(experiments\/falafel-roller\/?\)/);
+  const index = renderIndex([{ slug: 'felafel-roller', ...valid }]);
+  assert.match(index, /https:\/\/cmaster11\.github\.io\/random-experiments\/felafel-roller\//);
+  assert.match(index, /\(experiments\/felafel-roller\/?\)/);
 });
 
 test('an experiment without a site has only the source link', () => {
@@ -93,6 +93,6 @@ test('the check reports a stale README and does not write it', async (t) => {
 test('the check passes after the README is written', async (t) => {
   const root = await createRepo(t);
   assert.equal(await updateReadme(root, { check: false }), true);
-  assert.match(await readFile(join(root, 'README.md'), 'utf8'), /Falafel roller/);
+  assert.match(await readFile(join(root, 'README.md'), 'utf8'), /Felafel roller/);
   assert.equal(await updateReadme(root, { check: true }), true);
 });

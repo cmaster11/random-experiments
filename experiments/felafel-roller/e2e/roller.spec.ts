@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const SCRIPT = '<script src="/falafel.js"></script>';
-const HOST = '[data-falafel-roller]';
+const SCRIPT = '<script src="/felafel.js"></script>';
+const HOST = '[data-felafel-roller]';
 const GREETING = "Felafel! Rollin', vibin'!";
 
 interface HostPage {
@@ -30,7 +30,7 @@ async function turnPhone(page: Page, beta: number | null, gamma: number | null) 
   );
 }
 
-async function openWithFalafel(page: Page, host?: HostPage) {
+async function openWithFelafel(page: Page, host?: HostPage) {
   await openHost(page, host);
   await turnPhone(page, 90, 0);
   await expect(page.locator(`${HOST} canvas`)).toBeVisible();
@@ -94,8 +94,8 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-/** Where the drawn pixels of the falafel are on the screen. The canvas is larger than these. */
-async function falafel(page: Page) {
+/** Where the drawn pixels of the felafel are on the screen. The canvas is larger than these. */
+async function felafel(page: Page) {
   return page.locator(`${HOST} canvas`).evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const context = canvas.getContext('2d');
@@ -132,12 +132,12 @@ async function falafel(page: Page) {
 
 async function expectOnFloor(page: Page, height: number) {
   await page.waitForTimeout(3000);
-  const { bottom } = await falafel(page);
+  const { bottom } = await felafel(page);
   expect(Math.abs(bottom - height)).toBeLessThan(15);
 }
 
 async function grab(page: Page) {
-  const { x, y } = await falafel(page);
+  const { x, y } = await felafel(page);
   await page.mouse.move(x, y);
   await page.mouse.down();
 }
@@ -149,7 +149,7 @@ async function tap(page: Page) {
 
 async function expectTooltipInside(page: Page, text: string, width: number, height: number) {
   const box = await page.getByText(text, { exact: true }).boundingBox();
-  const ball = await falafel(page);
+  const ball = await felafel(page);
   if (!box) throw new Error('No tooltip');
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -158,7 +158,7 @@ async function expectTooltipInside(page: Page, text: string, width: number, heig
   expect(box.y + box.height <= ball.top || box.y >= ball.bottom).toBe(true);
 }
 
-test.describe('who sees the falafel', () => {
+test.describe('who sees the felafel', () => {
   test('nothing is added without an event', async ({ page }) => {
     await watchActivity(page);
     await openHost(page);
@@ -176,7 +176,7 @@ test.describe('who sees the falafel', () => {
     expect((await activity(page)).frames).toBe(0);
   });
 
-  test('the first real event adds the falafel', async ({ page }) => {
+  test('the first real event adds the felafel', async ({ page }) => {
     await openHost(page);
     await turnPhone(page, null, null);
     await turnPhone(page, 90, 0);
@@ -186,46 +186,46 @@ test.describe('who sees the falafel', () => {
 
 test.describe('motion', () => {
   test('falls to the floor', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await expectOnFloor(page, 600);
   });
 
   test('rolls when the phone tilts', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
-    const before = await falafel(page);
+    const before = await felafel(page);
     await turnPhone(page, 45, 40);
     await expect
-      .poll(async () => (await falafel(page)).x - before.x, { timeout: 2000 })
+      .poll(async () => (await felafel(page)).x - before.x, { timeout: 2000 })
       .toBeGreaterThan(80);
-    expect(Math.abs((await falafel(page)).angle - before.angle)).toBeGreaterThan(0.1);
+    expect(Math.abs((await felafel(page)).angle - before.angle)).toBeGreaterThan(0.1);
   });
 
   test('drag and throw', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
     await grab(page);
     await page.mouse.move(400, 300, { steps: 10 });
-    const held = await falafel(page);
+    const held = await felafel(page);
     expect(Math.hypot(held.x - 400, held.y - 300)).toBeLessThan(15);
 
-    // On a phone that lies flat, only the throw moves the falafel.
+    // On a phone that lies flat, only the throw moves the felafel.
     await turnPhone(page, 0, 0);
     for (let step = 1; step <= 8; step++) {
       await page.mouse.move(400 - 10 * step, 300 - 10 * step);
       await page.waitForTimeout(16);
     }
     await page.mouse.up();
-    await expect.poll(async () => held.x - (await falafel(page)).x).toBeGreaterThan(130);
-    await expect.poll(async () => held.y - (await falafel(page)).y).toBeGreaterThan(130);
+    await expect.poll(async () => held.x - (await felafel(page)).x).toBeGreaterThan(130);
+    await expect.poll(async () => held.y - (await felafel(page)).y).toBeGreaterThan(130);
   });
 
   test('stays inside after a resize', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
     await page.setViewportSize({ width: 320, height: 400 });
     await page.waitForTimeout(1000);
-    const { left, right, top, bottom } = await falafel(page);
+    const { left, right, top, bottom } = await felafel(page);
     expect(left).toBeGreaterThan(-1);
     expect(right).toBeLessThan(321);
     expect(top).toBeGreaterThan(-1);
@@ -234,24 +234,24 @@ test.describe('motion', () => {
 
   test('respects reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openWithFalafel(page);
-    const before = await falafel(page);
+    await openWithFelafel(page);
+    const before = await felafel(page);
     expect(Math.abs(before.x - 400)).toBeLessThan(1);
     expect(Math.abs(before.bottom - 600)).toBeLessThan(1);
     await page.waitForTimeout(1000);
-    expect(await falafel(page)).toEqual(before);
+    expect(await felafel(page)).toEqual(before);
 
     await grab(page);
     await page.mouse.move(400, 300, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(200);
-    expect((await falafel(page)).y).not.toBeCloseTo(before.y, 0);
+    expect((await felafel(page)).y).not.toBeCloseTo(before.y, 0);
   });
 });
 
 test.describe('the host page', () => {
   test('stays usable', async ({ page }) => {
-    await openWithFalafel(page, {
+    await openWithFelafel(page, {
       body: `<div style="height: 3000px"></div>
         <button style="position: fixed; left: 350px; top: 280px">Order</button>${SCRIPT}`,
     });
@@ -268,14 +268,14 @@ test.describe('the host page', () => {
   });
 
   test('keeps its focus', async ({ page }) => {
-    await openWithFalafel(page, { body: `<input autofocus />${SCRIPT}` });
+    await openWithFelafel(page, { body: `<input autofocus />${SCRIPT}` });
     await page.waitForTimeout(3000);
     await tap(page);
     await expect(page.locator('input')).toBeFocused();
   });
 
-  test('does not restyle the falafel', async ({ page }) => {
-    await openWithFalafel(page, {
+  test('does not restyle the felafel', async ({ page }) => {
+    await openWithFelafel(page, {
       head: `<style>
         body { padding: 50px }
         body > div { width: 200px; margin: 80px; border: 9px solid; opacity: 0.1 }
@@ -289,7 +289,7 @@ test.describe('the host page', () => {
 
   test('can have a strict CSP', async ({ page }) => {
     const errors = collectErrors(page);
-    await openWithFalafel(page, {
+    await openWithFelafel(page, {
       headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'" },
     });
     await expectOnFloor(page, 600);
@@ -298,13 +298,13 @@ test.describe('the host page', () => {
 
   test('can load the script from the head', async ({ page }) => {
     const errors = collectErrors(page);
-    await openWithFalafel(page, { head: SCRIPT, body: '<p>Menu</p>' });
+    await openWithFelafel(page, { head: SCRIPT, body: '<p>Menu</p>' });
     await expect(page.locator(HOST)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
   test('can load the script twice', async ({ page }) => {
-    await openWithFalafel(page, { body: SCRIPT + SCRIPT });
+    await openWithFelafel(page, { body: SCRIPT + SCRIPT });
     await turnPhone(page, 90, 0);
     await expect(page.locator(HOST)).toHaveCount(1);
   });
@@ -330,9 +330,9 @@ test.describe('the tap', () => {
     await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
     expect(await requests(page)).toBe(1);
 
-    const before = await falafel(page);
+    const before = await felafel(page);
     await turnPhone(page, 45, 40);
-    await expect.poll(async () => (await falafel(page)).x - before.x).toBeGreaterThan(80);
+    await expect.poll(async () => (await felafel(page)).x - before.x).toBeGreaterThan(80);
     await expect(tooltip).toHaveCount(0);
   });
 
@@ -365,13 +365,13 @@ test.describe('the tap', () => {
   });
 
   test('no tooltip when no tap is needed', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await expect(page.getByText('tap me')).toHaveCount(0);
   });
 
   test('reduced motion shows the tooltip until the first touch', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await expect(page.getByText('tap me', { exact: true })).toBeVisible();
     await grab(page);
     await expect(page.getByText('tap me')).toHaveCount(0);
@@ -384,7 +384,7 @@ test.describe('the tap', () => {
     ['bottom right', 120, 400],
   ] as const) {
     test(`the tooltip stays inside the viewport at the ${corner}`, async ({ page }) => {
-      // In such a narrow frame, the tooltip is wider than the falafel.
+      // In such a narrow frame, the tooltip is wider than the felafel.
       await page.setViewportSize({ width: 120, height: 400 });
       await stubPermission(page, 'granted');
       await openHost(page);
@@ -399,7 +399,7 @@ test.describe('the tap', () => {
 
 test.describe('the greeting', () => {
   test('shows for 2 s after a tap', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
     await tap(page);
     const greeting = page.getByText(GREETING, { exact: true });
@@ -411,7 +411,7 @@ test.describe('the greeting', () => {
   });
 
   test('a second tap starts the 2 s again', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
     await tap(page);
     await page.waitForTimeout(1300);
@@ -423,10 +423,10 @@ test.describe('the greeting', () => {
   });
 
   test('a drag does not show it', async ({ page }) => {
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await page.waitForTimeout(3000);
     await grab(page);
-    const { x, y } = await falafel(page);
+    const { x, y } = await felafel(page);
     await page.mouse.move(x, y - 30, { steps: 5 });
     await page.mouse.move(x, y);
     await page.mouse.up();
@@ -446,7 +446,7 @@ test.describe('the greeting', () => {
 
   test('shows after the tap that starts the reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openWithFalafel(page);
+    await openWithFelafel(page);
     await tap(page);
     await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
     await expect(page.getByText('tap me')).toHaveCount(0);
@@ -460,12 +460,12 @@ test.describe('the greeting', () => {
   ] as const) {
     test(`stays inside the viewport at the ${corner}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await openWithFalafel(page);
+      await openWithFelafel(page);
       await turnPhone(page, beta, gamma);
       await page.waitForTimeout(4000);
       await tap(page);
       await expect(page.getByText(GREETING, { exact: true })).toBeVisible();
-      const { x, y } = await falafel(page);
+      const { x, y } = await felafel(page);
       expect(x < 60 || x > 330).toBe(true);
       expect(y < 60 || y > 784).toBe(true);
       await expectTooltipInside(page, GREETING, 390, 844);
@@ -479,6 +479,6 @@ test('the copy button of the demo page copies the snippet', async ({ context, pa
   await page.getByRole('button', { name: 'Copy' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    '<script src="https://cmaster11.github.io/random-experiments/falafel-roller/falafel.js" async></script>',
+    '<script src="https://cmaster11.github.io/random-experiments/felafel-roller/felafel.js" async></script>',
   );
 });

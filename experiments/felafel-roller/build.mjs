@@ -7,7 +7,7 @@ const { values } = parseArgs({ options: { serve: { type: 'string' } } });
 /** @type {esbuild.BuildOptions} */
 const options = {
   absWorkingDir: import.meta.dirname,
-  entryPoints: { falafel: 'src/main.ts', index: 'site/index.html' },
+  entryPoints: { felafel: 'src/main.ts', index: 'site/index.html' },
   outdir: 'dist',
   bundle: true,
   minify: true,

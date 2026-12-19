@@ -1,5 +1,5 @@
 import { isTap, type Sample, throwVelocity } from './drag';
-import { drawFalafel } from './draw';
+import { drawFelafel } from './draw';
 import { createOutline, inertiaPerMass, type Point } from './outline';
 import { type Body, type Shape, Simulation, type Size, STEP, stepBody } from './physics';
 import { needsPermission, requestPermission, watchGravity } from './tilt';
@@ -8,7 +8,7 @@ import { Tooltip } from './tooltip';
 const SEED = 7;
 const MAX_RADIUS = 48;
 const MAX_VIEWPORT_PART = 0.15;
-/** Enough for the falafel to come to rest from just above the floor. */
+/** Enough for the felafel to come to rest from just above the floor. */
 const SETTLE_STEPS = 5 / STEP;
 const GREETING = "Felafel! Rollin', vibin'!";
 /** In milliseconds. */
@@ -16,21 +16,21 @@ const GREETING_TIME = 2000;
 const DOWN: Point = { x: 0, y: 1 };
 const WEIGHTLESS: Point = { x: 0, y: 0 };
 
-/** Adds the falafel to the page, but only on a device that supports tilt. */
+/** Adds the felafel to the page, but only on a device that supports tilt. */
 export function mountRoller(): void {
   if (needsPermission()) {
-    addFalafel(DOWN);
+    addFelafel(DOWN);
     return;
   }
   const stopWatching = watchGravity((gravity) => {
     stopWatching();
-    addFalafel(gravity);
+    addFelafel(gravity);
   });
 }
 
-function addFalafel(gravity: Point): void {
+function addFelafel(gravity: Point): void {
   // A second script tag on the same page gets here too.
-  if (document.querySelector('[data-falafel-roller]')) return;
+  if (document.querySelector('[data-felafel-roller]')) return;
   const host = createHost();
   const root = host.attachShadow({ mode: 'open' });
   document.body.append(host);
@@ -52,7 +52,7 @@ function addFalafel(gravity: Point): void {
 
 function createHost(): HTMLElement {
   const host = document.createElement('div');
-  host.dataset.falafelRoller = '';
+  host.dataset.felafelRoller = '';
   host.setAttribute('aria-hidden', 'true');
   // A strict CSP blocks `<style>` and style attributes, but not `element.style`.
   Object.assign(host.style, {
@@ -69,7 +69,7 @@ function createHost(): HTMLElement {
 
 interface Grab {
   pointerId: number;
-  /** From the pointer to the center of the falafel. */
+  /** From the pointer to the center of the felafel. */
   offset: Point;
 }
 
@@ -88,7 +88,7 @@ class Roller {
   /** Where the pointer was since the last grab started. */
   #trail: Sample[] = [];
   #greetingEnd = 0;
-  /** The ID of the next animation frame, or 0 while the falafel waits for the first touch. */
+  /** The ID of the next animation frame, or 0 while the felafel waits for the first touch. */
   #nextFrame = 0;
   #lastFrame = 0;
 
@@ -118,7 +118,7 @@ class Roller {
   #createCanvas(): HTMLCanvasElement {
     // At least 2, because the browser blurs the canvas when it rotates it.
     const pixelRatio = Math.max(2, devicePixelRatio);
-    const canvas = drawFalafel(this.#shape.outline, this.#radius, pixelRatio);
+    const canvas = drawFelafel(this.#shape.outline, this.#radius, pixelRatio);
     Object.assign(canvas.style, {
       position: 'absolute',
       left: '0',
@@ -195,7 +195,7 @@ class Roller {
     this.#trail.push(sample(event));
     const { angle } = this.#simulation.body;
     const held = { ...still(event.clientX + offset.x, event.clientY + offset.y), angle };
-    // A step without gravity only pushes the falafel back inside the walls.
+    // A step without gravity only pushes the felafel back inside the walls.
     this.#simulation.body = stepBody(held, this.#shape, this.#size, WEIGHTLESS);
   }
 

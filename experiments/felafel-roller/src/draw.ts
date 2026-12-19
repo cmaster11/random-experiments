@@ -8,8 +8,8 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const CRUST = '#84481a';
 const RIM = '#5b2c0e';
 
-/** Draws the falafel with its center in the middle of a square canvas, `2 * radius` wide. */
-export function drawFalafel(
+/** Draws the felafel with its center in the middle of a square canvas, `2 * radius` wide. */
+export function drawFelafel(
   outline: Point[],
   radius: number,
   pixelRatio: number,

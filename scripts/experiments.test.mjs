@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import { loadExperiments, parseExperiment } from './experiments.mjs';
 
 const valid = {
-  title: 'Falafel roller',
-  description: 'A falafel that rolls.',
+  title: 'Felafel roller',
+  description: 'A felafel that rolls.',
   emoji: '🧆',
   created: '2026-12-19',
   site: 'dist',
@@ -26,8 +26,8 @@ async function createRoot(t, experiments) {
 }
 
 test('parses a valid experiment', () => {
-  assert.deepEqual(parseExperiment('falafel-roller', JSON.stringify(valid)), {
-    slug: 'falafel-roller',
+  assert.deepEqual(parseExperiment('felafel-roller', JSON.stringify(valid)), {
+    slug: 'felafel-roller',
     ...valid,
   });
 });
@@ -61,14 +61,14 @@ test('rejects an unknown field', () => {
 });
 
 test('names the slug of malformed JSON', () => {
-  assert.throws(() => parseExperiment('falafel-roller', '{'), /falafel-roller.*JSON/);
+  assert.throws(() => parseExperiment('felafel-roller', '{'), /felafel-roller.*JSON/);
 });
 
 test('names the slug when the JSON is not an object', () => {
   for (const json of ['null', '[]', '3', '"text"']) {
     assert.throws(
-      () => parseExperiment('falafel-roller', json),
-      /^Error: Experiment "falafel-roller": .*JSON object/,
+      () => parseExperiment('felafel-roller', json),
+      /^Error: Experiment "felafel-roller": .*JSON object/,
     );
   }
 });
