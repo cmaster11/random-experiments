@@ -1,0 +1,11 @@
+[tasks.setup]
+description = "Install the packages"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.lint]
+description = "Run ESLint and the type check"
+run = ["pnpm eslint --max-warnings 0 .", "pnpm tsc --noEmit"]
+
+[tasks.test]
+description = "Run the unit tests"
+run = "pnpm vitest run"
