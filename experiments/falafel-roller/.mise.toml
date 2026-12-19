@@ -9,3 +9,11 @@ run = ["pnpm eslint --max-warnings 0 .", "pnpm tsc --noEmit"]
 [tasks.test]
 description = "Run the unit tests"
 run = "pnpm vitest run"
+
+[tasks.build]
+description = "Build the script and the demo page into dist/"
+run = "node build.mjs"
+
+[tasks.e2e]
+description = "Run the browser tests. CHROMIUM_PATH selects a system browser"
+run = "pnpm playwright test"

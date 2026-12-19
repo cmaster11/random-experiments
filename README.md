@@ -7,7 +7,7 @@ Small experiments of any kind, in any language. Each experiment has its own fold
 
 <!-- experiments:start -->
 
-- 🧆 **Falafel roller**: A lumpy falafel that rolls around any web page when you tilt your phone. ([source](experiments/falafel-roller/))
+- 🧆 **Falafel roller**: A lumpy falafel that rolls around any web page when you tilt your phone. ([live page](https://cmaster11.github.io/random-experiments/falafel-roller/), [source](experiments/falafel-roller/))
 
 <!-- experiments:end -->
 

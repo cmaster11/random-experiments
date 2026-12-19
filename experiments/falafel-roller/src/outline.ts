@@ -56,7 +56,8 @@ function measure(polygon: Point[]) {
   return { area, centroid: { x: momentX / area, y: momentY / area }, secondMoment };
 }
 
-function mulberry32(seed: number): () => number {
+/** A small random number generator with a seed. The numbers are in [0, 1). */
+export function mulberry32(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
