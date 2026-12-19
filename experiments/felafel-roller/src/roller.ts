@@ -133,6 +133,8 @@ class Roller {
     this.#stopWatching();
     cancelAnimationFrame(this.#nextFrame);
     this.#observer.disconnect();
+    // The page can put a detached body back, and a dead host would block a new felafel.
+    this.#host.remove();
   }
 
   #createCanvas(): HTMLCanvasElement {
@@ -213,7 +215,6 @@ class Roller {
       this.#greet();
     } else {
       this.dispose();
-      this.#host.remove();
     }
   }
 

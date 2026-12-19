@@ -443,6 +443,33 @@ test.describe('the host page', () => {
     expect(await activity(page)).toEqual({ loops: 0, listeners: 0 });
   });
 
+  test('can put the same body back', async ({ page }) => {
+    await watchActivity(page);
+    await openWithFelafel(page);
+    const body = await page.evaluateHandle(() => {
+      const old = document.body;
+      old.replaceWith(document.createElement('body'));
+      return old;
+    });
+    await expect.poll(() => activity(page)).toEqual({ loops: 0, listeners: 0 });
+    await body.evaluate(
+      (old) =>
+        new Promise((resolve) => {
+          document.body.replaceWith(old);
+          const script = document.createElement('script');
+          script.src = '/felafel.js';
+          script.onload = resolve;
+          old.append(script);
+        }),
+    );
+    await turnPhone(page, 90, 0);
+    await expect(page.locator(HOST)).toHaveCount(1);
+    await page.waitForTimeout(3000);
+    const before = await felafel(page);
+    await turnPhone(page, 45, 40);
+    await expect.poll(async () => (await felafel(page)).x - before.x).toBeGreaterThan(80);
+  });
+
   test('can restore a copy of an old body', async ({ page }) => {
     await openWithFelafel(page);
     await page.evaluate(() => {

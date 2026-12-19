@@ -32,13 +32,15 @@ test('a throw survives with one sample in the last 100 ms', () => {
   expect(throwVelocity(trail, 120).x).toBeCloseTo(2000, 6);
 });
 
-test('a flick after a long hold is a full throw', () => {
-  const trail = [
-    { time: 0, x: 0, y: 0 },
-    { time: 1950, x: 10, y: 0 },
-    { time: 2000, x: 210, y: 0 },
-  ];
-  expect(throwVelocity(trail, 2000).x).toBeGreaterThan(1900);
+test('a 50 ms flick after a 500 ms hold throws at the speed of the flick', () => {
+  const trail = [0, 500, 1550 / 3, 1600 / 3, 550].map((time) => ({
+    time,
+    x: 2 * Math.max(0, time - 500),
+    y: 0,
+  }));
+  const { x } = throwVelocity(trail, 550);
+  expect(x).toBeGreaterThan(1800);
+  expect(x).toBeLessThan(2200);
 });
 
 test('a pause before the release gives no throw', () => {

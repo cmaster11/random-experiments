@@ -9,16 +9,16 @@ const WINDOW = 100;
 /** In px. A finger is never completely still. */
 const TAP_TRAVEL = 10;
 
-/** The mean velocity of the pointer over the last 100 ms before the release, in px/s. */
+/** The mean velocity of the pointer in the last 100 ms before the release, in px/s. */
 export function throwVelocity(trail: Sample[], releaseTime: number): Point {
   const windowStart = releaseTime - WINDOW;
-  const next = trail.findIndex(({ time }) => time > windowStart);
-  const first = trail[next];
+  const firstIndex = trail.findIndex(({ time }) => time >= windowStart);
+  const first = trail[firstIndex];
   const last = trail[trail.length - 1];
   if (!first || !last) return { x: 0, y: 0 };
   // On a busy page, the window can hold only one sample.
-  const before = trail[next - 1];
-  const start = before ? between(before, first, windowStart) : first;
+  const before = trail[firstIndex - 1];
+  const start = before && first.time === last.time ? between(before, first, windowStart) : first;
   if (start.time >= releaseTime) return { x: 0, y: 0 };
   const seconds = (releaseTime - start.time) / 1000;
   return { x: (last.x - start.x) / seconds, y: (last.y - start.y) / seconds };
