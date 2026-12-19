@@ -26,6 +26,8 @@ export async function runGit(args, { cwd, env }) {
 
 /**
  * Replaces the branch gh-pages of the remote with one commit that holds the site.
+ * Pushes nothing when `sha` is not the head of main on the remote, because a run of
+ * an older commit can end last.
  *
  * @param {object} options
  * @param {string} options.site the absolute path of the assembled site
@@ -33,6 +35,7 @@ export async function runGit(args, { cwd, env }) {
  * @param {string} options.sha the commit that the site comes from
  * @param {string} options.cwd a checkout, which stores the new git objects
  * @param {typeof runGit} options.run
+ * @returns {Promise<boolean>} whether it pushed the site
  */
 export async function publishPages({ site, remote, sha, cwd, run }) {
   const temporary = await mkdtemp(join(tmpdir(), 'publish-pages-'));
@@ -42,7 +45,10 @@ export async function publishPages({ site, remote, sha, cwd, run }) {
     await run([`--work-tree=${site}`, 'add', '-A', '-f'], options);
     const tree = await run(['write-tree'], options);
     const commit = await run(['commit-tree', tree, '-m', `Publish ${sha}`], options);
+    const head = await run(['ls-remote', remote, 'refs/heads/main'], options);
+    if (head.split('\t')[0] !== sha) return false;
     await run(['push', '--force', remote, `${commit}:refs/heads/gh-pages`], options);
+    return true;
   } finally {
     await rm(temporary, { recursive: true });
   }
@@ -55,11 +61,16 @@ if (import.meta.main) {
     process.exit(1);
   }
   const root = join(import.meta.dirname, '..');
-  await publishPages({
+  const published = await publishPages({
     site: join(root, '_site'),
     remote: `git@github.com:${repo}.git`,
     sha,
     cwd: root,
     run: runGit,
   });
+  console.log(
+    published
+      ? `Published the site of ${sha}`
+      : `Published nothing: ${sha} is not the head of main`,
+  );
 }

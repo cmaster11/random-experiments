@@ -5,7 +5,7 @@
     "file": ".kici/workflows/ci.ts",
     "export": "#default"
   },
-  "contentHash": "648654252aa8a784d352c23c714167c2774151e056f046c68732bec37ab65608",
+  "contentHash": "06f592d7c13353ced979ae34d6f4b498620df3e0abcee404c6e9405aa896086e",
   "lockfileHash": "d05e00c6fabaaa11018cb21e73bb97a88f7d6970f57631c43d9992f8cf06d936",
   "workflows": [
     {
@@ -14,7 +14,7 @@
         "file": ".kici/workflows/ci.ts",
         "export": "#default"
       },
-      "contentHash": "175795dc8830ac6fb1197af9e6f1d7ecc18cb563b033f0ddd7b3456d545e0d21",
+      "contentHash": "8ed964abdcb7070c351b2cc42a0291ea916f394a8fdb32a2572d3d9b341d567f",
       "compileSchemaVersion": 7,
       "triggers": [
         {
@@ -22,8 +22,7 @@
           "events": [
             "opened",
             "synchronize",
-            "reopened",
-            "closed"
+            "reopened"
           ],
           "targetBranches": [
             {
@@ -63,20 +62,11 @@
           "needs": [],
           "steps": [
             {
-              "name": "unshallow",
-              "hasOutputs": false,
-              "sourceLocation": {
-                "file": ".kici/workflows/ci.ts",
-                "line": 8,
-                "column": 3
-              }
-            },
-            {
               "name": "install",
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 13,
+                "line": 10,
                 "column": 3
               }
             },
@@ -85,7 +75,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 17,
+                "line": 14,
                 "column": 3
               }
             },
@@ -94,11 +84,14 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 20,
+                "line": 17,
                 "column": 3
               }
             }
           ],
+          "checkoutOptions": {
+            "fetchDepth": 0
+          },
           "init": {
             "mise": {
               "version": "2026.5.1"
@@ -126,7 +119,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 35,
+                "line": 32,
                 "column": 3
               }
             },
@@ -135,7 +128,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 46,
+                "line": 43,
                 "column": 19
               }
             },
@@ -144,7 +137,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 46,
+                "line": 43,
                 "column": 19
               }
             },
@@ -153,7 +146,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 46,
+                "line": 43,
                 "column": 19
               }
             },
@@ -162,7 +155,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 46,
+                "line": 43,
                 "column": 19
               }
             },
@@ -171,7 +164,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 51,
+                "line": 48,
                 "column": 3
               }
             }
@@ -212,7 +205,7 @@
               "hasOutputs": false,
               "sourceLocation": {
                 "file": ".kici/workflows/ci.ts",
-                "line": 68,
+                "line": 66,
                 "column": 10
               }
             }
@@ -227,12 +220,6 @@
               }
             }
           ],
-          "contexts": [
-            {
-              "value": "random-experiments-pages",
-              "dynamic": false
-            }
-          ],
           "init": {
             "apt": {
               "packages": [
@@ -241,7 +228,11 @@
             }
           }
         }
-      ]
+      ],
+      "concurrency": {
+        "hasGroup": true,
+        "cancelInProgress": true
+      }
     }
   ]
 }

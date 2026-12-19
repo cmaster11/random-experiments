@@ -6,12 +6,9 @@ const toolchain = { mise: { version: '2026.5.1' } };
 const repo = job('repo', {
   runsOn,
   init: toolchain,
+  // Gitleaks scans the whole history.
+  checkout: { fetchDepth: 0 },
   steps: [
-    step('unshallow', async ({ $ }) => {
-      // Gitleaks scans the whole history, and the agent clones only the last commit.
-      const { stdout } = await $`git rev-parse --is-shallow-repository`;
-      if (stdout.trim() === 'true') await $`git fetch --quiet --unshallow`;
-    }),
     step('install', async ({ $ }) => {
       await $`pnpm install --frozen-lockfile`;
       await $`pnpm --dir .kici install --frozen-lockfile`;
@@ -27,7 +24,7 @@ const repo = job('repo', {
 
 async function listFolders($: StepContext['$']) {
   const { stdout } = await $`git ls-tree -d --name-only HEAD experiments/`;
-  return stdout.trim().split('\n');
+  return stdout.split('\n').filter(Boolean);
 }
 
 // One job runs all the experiments. KiCI 0.30.0 evaluates a matrix function without the
@@ -65,7 +62,8 @@ const publish = job('publish', {
       ({ event }) => isEventType(event, 'push') && event.payload.ref === 'refs/heads/main',
     ),
   ],
-  context: 'random-experiments-pages',
+  // No `context`: it would give the key to the job before the rule runs, also for a pull request
+  // from this repo.
   gitCredentials: {
     default: { kind: 'ssh', privateKeySecret: 'random-experiments-pages:PAGES_DEPLOY_KEY' },
   },
@@ -83,6 +81,18 @@ const publish = job('publish', {
 });
 
 export default workflow('ci', {
-  on: [pr({ target: 'main' }), push({ branches: ['main'] })],
+  on: [
+    pr({ target: 'main', events: ['opened', 'synchronize', 'reopened'] }),
+    push({ branches: ['main'] }),
+  ],
+  concurrency: {
+    // A pull request to `main` presents the branch `main`, so a key from the branch would let it
+    // cancel a publish. Other repos can share the groups, so the key names this repo.
+    group: ({ event }) =>
+      isEventType(event, 'pull_request')
+        ? `random-experiments-pr-${event.payload.pull_request.number}`
+        : 'random-experiments-push',
+    cancelInProgress: true,
+  },
   jobs: [repo, experiments, publish],
 });
