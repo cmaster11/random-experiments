@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Felafel roller</title>
+    <meta name="description" content="One script tag puts a lumpy felafel on your web page." />
+    <meta name="theme-color" content="#f7ecd2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#e2cf9f" media="(prefers-color-scheme: dark)" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧆</text></svg>"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --lettuce: light-dark(#d3e5a4, #1d2c17);
+        --leaf: light-dark(#1f3a1a, #e4efcb);
+        --tahini: light-dark(#f7ecd2, #e2cf9f);
+        --turnip: light-dark(#b3175a, #ff8ab5);
+        --on-turnip: light-dark(#ffffff, #3a0519);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        background: var(--lettuce);
+        color: var(--leaf);
+        font:
+          500 1.125rem/1.5 ui-rounded,
+          'Arial Rounded MT Bold',
+          system-ui,
+          sans-serif;
+        overflow-x: hidden;
+      }
+      .tahini {
+        display: block;
+        width: 100%;
+        height: clamp(72px, 14vw, 170px);
+        fill: var(--tahini);
+      }
+      main {
+        width: min(100% - 48px, 1080px);
+        margin-inline: auto;
+        /* Keeps the text above the felafel at rest. */
+        padding: clamp(24px, 4vw, 40px) 0 112px;
+      }
+      h1 {
+        font-size: clamp(4rem, min(23vw, 24vh), 12rem);
+        font-weight: 900;
+        line-height: 0.84;
+        letter-spacing: -0.05em;
+        transform: rotate(-5deg);
+        transform-origin: left bottom;
+      }
+      h1 span {
+        display: block;
+        color: var(--turnip);
+        margin-left: 0.55em;
+      }
+      h1 i {
+        float: right;
+        margin-top: 0.4em;
+        font-style: normal;
+      }
+      @media (width < 1100px) {
+        h1 i {
+          display: none;
+        }
+      }
+      p {
+        margin-top: 2.25rem;
+        font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+        line-height: 1.4;
+      }
+      .embed {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 2rem;
+      }
+      code {
+        flex: 1 1 300px;
+        min-width: 0;
+        padding: 14px 18px;
+        border: 2px solid var(--leaf);
+        border-radius: 16px;
+        font:
+          0.9rem/1.5 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      button {
+        min-width: 7.5em;
+        min-height: 48px;
+        padding: 10px 24px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--turnip);
+        color: var(--on-turnip);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--turnip);
+        outline-offset: 3px;
+      }
+      a {
+        display: inline-block;
+        margin-top: 1.5rem;
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+    </style>
+    <script src="felafel.js" async></script>
+  </head>
+  <body>
+    <svg class="tahini" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M0 0h1200v60c-40 0-45 34-80 34s-36-40-78-40-34 92-74 92-30-84-76-84-48 36-90 36-44-50-96-50-40 110-82 110-34-96-80-96-50 22-92 22-38-40-82-40-40 66-78 66-38-54-84-54-40 28-70 28-24-14-44-14-46 22-94 12z"
+      />
+    </svg>
+    <main>
+      <h1><i aria-hidden="true">🧆</i>Felafel <span>roller</span></h1>
+      <p>One script tag puts a lumpy felafel on your web page.</p>
+      <div class="embed">
+        <!-- A line break here would end up in the clipboard. -->
+        <!-- prettier-ignore -->
+        <code>&lt;script src="https://cmaster11.github.io/random-experiments/felafel-roller/felafel.js" async&gt;&lt;/script&gt;</code>
+        <button type="button">Copy</button>
+      </div>
+      <a href="https://github.com/cmaster11/random-experiments/tree/main/experiments/felafel-roller"
+        >See how it works</a
+      >
+    </main>
+    <script>
+      const button = document.querySelector('button');
+      const snippet = document.querySelector('code');
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(snippet.textContent);
+          button.textContent = 'Copied';
+        } catch {
+          getSelection().selectAllChildren(snippet);
+          button.textContent = 'Selected';
+        }
+        setTimeout(() => (button.textContent = 'Copy'), 2000);
+      });
+    </script>
+  </body>
+</html>
