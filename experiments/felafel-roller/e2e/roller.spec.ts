@@ -377,6 +377,15 @@ test.describe('the host page', () => {
     await expect(page.locator(HOST)).toHaveCSS('opacity', '1');
   });
 
+  test('cannot scroll the felafel off the floor', async ({ page }) => {
+    await openWithFelafel(page);
+    await expectOnFloor(page, 600);
+    await page.locator(`${HOST} canvas`).evaluate((canvas) => {
+      canvas.scrollIntoView();
+    });
+    expect(await page.locator(HOST).evaluate((host) => host.scrollTop)).toBe(0);
+  });
+
   test('can have a strict CSP', async ({ page }) => {
     const errors = collectErrors(page);
     await openWithFelafel(page, {

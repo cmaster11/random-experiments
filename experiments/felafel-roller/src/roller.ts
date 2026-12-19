@@ -72,7 +72,8 @@ function createHost(): HTMLElement {
     all: 'initial',
     position: 'fixed',
     inset: '0',
-    overflow: 'hidden',
+    // Code can still scroll a `hidden` box, and that lifts the felafel off the floor.
+    overflow: 'clip',
     pointerEvents: 'none',
     zIndex: '2147483647',
   });
