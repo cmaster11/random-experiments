@@ -14,12 +14,9 @@ paths:
 | `experiments` | Runs `setup`, `lint`, `test` and `build` of each experiment, then assembles `_site/` |
 | `publish`     | Pushes `_site/` to the branch `gh-pages`, only after a push to `main`                |
 
-A new push to `main` cancels the run of the earlier push. A new commit in a pull request cancels the
-earlier run of that pull request. In KiCI 0.30.0, a job of the older run that starts late can cancel
-the newer run instead. Then re-run the newer run.
-
-`publish` pushes nothing when its commit is not the head of `main`. So a re-run of an old push does
-not bring back an old site.
+Right before the push, `publish` checks that its commit is still the head of `main`. When `main` has a
+newer commit, the job passes and publishes nothing, because the run of the newer commit publishes the
+site. So a slow run or a re-run of an old push does not bring back an old site.
 
 A new experiment needs no workflow change: `experiments` lists the folders in `experiments/`.
 

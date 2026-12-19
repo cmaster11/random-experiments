@@ -85,14 +85,5 @@ export default workflow('ci', {
     pr({ target: 'main', events: ['opened', 'synchronize', 'reopened'] }),
     push({ branches: ['main'] }),
   ],
-  concurrency: {
-    // A pull request to `main` presents the branch `main`, so a key from the branch would let it
-    // cancel a publish. Other repos can share the groups, so the key names this repo.
-    group: ({ event }) =>
-      isEventType(event, 'pull_request')
-        ? `random-experiments-pr-${event.payload.pull_request.number}`
-        : 'random-experiments-push',
-    cancelInProgress: true,
-  },
   jobs: [repo, experiments, publish],
 });

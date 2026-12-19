@@ -5,7 +5,7 @@
     "file": ".kici/workflows/ci.ts",
     "export": "#default"
   },
-  "contentHash": "06f592d7c13353ced979ae34d6f4b498620df3e0abcee404c6e9405aa896086e",
+  "contentHash": "879c1a30d94aacf8dbeb8fe2560462b40644e9c360498d2542773b04e3af3bba",
   "lockfileHash": "d05e00c6fabaaa11018cb21e73bb97a88f7d6970f57631c43d9992f8cf06d936",
   "workflows": [
     {
@@ -14,7 +14,7 @@
         "file": ".kici/workflows/ci.ts",
         "export": "#default"
       },
-      "contentHash": "8ed964abdcb7070c351b2cc42a0291ea916f394a8fdb32a2572d3d9b341d567f",
+      "contentHash": "b297e35201245843225e0739c6b461b0825daeea82afcaa20e10b98872a23d2e",
       "compileSchemaVersion": 7,
       "triggers": [
         {
@@ -228,11 +228,7 @@
             }
           }
         }
-      ],
-      "concurrency": {
-        "hasGroup": true,
-        "cancelInProgress": true
-      }
+      ]
     }
   ]
 }
