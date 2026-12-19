@@ -237,6 +237,24 @@ test.describe('who sees the felafel', () => {
     await turnPhone(page, 90, 0);
     await expect(page.locator(`${HOST} canvas`)).toBeVisible();
   });
+
+  test.describe('on a laptop without a touchscreen', () => {
+    test.use({ hasTouch: false });
+
+    test('nothing is added after a real event', async ({ page }) => {
+      await openHost(page);
+      await turnPhone(page, 90, 0);
+      await page.waitForTimeout(500);
+      await expect(page.locator(HOST)).toHaveCount(0);
+    });
+
+    test('nothing is added where the browser can ask for the permission', async ({ page }) => {
+      await stubPermission(page, 'granted');
+      await openHost(page);
+      await page.waitForTimeout(500);
+      await expect(page.locator(HOST)).toHaveCount(0);
+    });
+  });
 });
 
 test.describe('motion', () => {

@@ -9,6 +9,7 @@ export default defineConfig({
   use: {
     baseURL: url,
     viewport: { width: 800, height: 600 },
+    hasTouch: true,
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: { command: 'node build.mjs --serve 4173', url },

@@ -33,6 +33,11 @@ export function screenAngle(): number {
   return browser.screen.orientation?.angle ?? browser.orientation ?? 0;
 }
 
+/** A laptop can have the tilt API, or even a sensor, but nobody tilts it. */
+export function hasTouchscreen(): boolean {
+  return navigator.maxTouchPoints > 0;
+}
+
 /** Only iOS asks the visitor, and only after a tap. */
 export function needsPermission(): boolean {
   return typeof browser.DeviceOrientationEvent?.requestPermission === 'function';

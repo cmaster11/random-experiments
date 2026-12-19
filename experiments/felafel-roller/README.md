@@ -18,7 +18,7 @@ stylesheet and no global variable. With a strict Content Security Policy, allow 
 
 ## Who sees the felafel
 
-Only a visitor with a device that supports tilt sees it:
+Only a visitor with a touchscreen and a device that supports tilt sees it. A MacBook never shows it.
 
 - On iPhone and iPad, the felafel shows at once with the tooltip `tap me`. The tap asks for the
   motion permission. If the visitor denies it, the felafel goes away.

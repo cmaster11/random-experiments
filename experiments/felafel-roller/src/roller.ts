@@ -2,7 +2,7 @@ import { isTap, type Sample, throwVelocity } from './drag';
 import { drawFelafel } from './draw';
 import { createOutline, inertiaPerMass, type Point } from './outline';
 import { type Body, type Shape, Simulation, type Size, STEP, stepBody } from './physics';
-import { needsPermission, requestPermission, watchGravity } from './tilt';
+import { hasTouchscreen, needsPermission, requestPermission, watchGravity } from './tilt';
 import { Tooltip } from './tooltip';
 
 const SEED = 7;
@@ -28,6 +28,7 @@ const WEIGHTLESS: Point = { x: 0, y: 0 };
 
 /** Adds the felafel to the page, but only on a device that supports tilt. */
 export function mountRoller(): void {
+  if (!hasTouchscreen()) return;
   if (needsPermission()) {
     addFelafel(DOWN);
     return;
