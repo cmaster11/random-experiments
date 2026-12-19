@@ -22,7 +22,7 @@ function run(body: Body, seconds: number, gravity: Point, size = room): Body[] {
 }
 
 function last(states: Body[]): Body {
-  const body = states.at(-1);
+  const body = states[states.length - 1];
   if (!body) throw new Error('No steps');
   return body;
 }

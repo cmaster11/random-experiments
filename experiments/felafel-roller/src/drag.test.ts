@@ -19,6 +19,28 @@ test('only the last 100 ms count', () => {
   expect(throwVelocity(trail, 950)).toEqual({ x: 100, y: 0 });
 });
 
+test('a throw survives a slow page, with samples 60 ms apart', () => {
+  const trail = [0, 60, 120].map((time) => ({ time, x: time * 2, y: 0 }));
+  expect(throwVelocity(trail, 120).x).toBeCloseTo(2000, 6);
+});
+
+test('a throw survives with one sample in the last 100 ms', () => {
+  const trail = [
+    { time: 0, x: 0, y: 0 },
+    { time: 120, x: 240, y: 0 },
+  ];
+  expect(throwVelocity(trail, 120).x).toBeCloseTo(2000, 6);
+});
+
+test('a flick after a long hold is a full throw', () => {
+  const trail = [
+    { time: 0, x: 0, y: 0 },
+    { time: 1950, x: 10, y: 0 },
+    { time: 2000, x: 210, y: 0 },
+  ];
+  expect(throwVelocity(trail, 2000).x).toBeGreaterThan(1900);
+});
+
 test('a pause before the release gives no throw', () => {
   const trail = [
     { time: 0, x: 0, y: 0 },

@@ -23,9 +23,15 @@ export function gravityFromOrientation(
 interface PartialBrowser {
   DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
   screen: { orientation?: { angle: number } };
+  orientation?: number;
 }
 
 const browser = globalThis as unknown as PartialBrowser;
+
+/** In degrees. Safari has `screen.orientation` only since iOS 16.4. */
+export function screenAngle(): number {
+  return browser.screen.orientation?.angle ?? browser.orientation ?? 0;
+}
 
 /** Only iOS asks the visitor, and only after a tap. */
 export function needsPermission(): boolean {
@@ -47,8 +53,7 @@ export async function requestPermission(): Promise<boolean> {
  */
 export function watchGravity(report: (gravity: Point) => void): () => void {
   const listener = ({ beta, gamma }: DeviceOrientationEvent) => {
-    const angle = browser.screen.orientation?.angle ?? 0;
-    const gravity = gravityFromOrientation(beta, gamma, angle);
+    const gravity = gravityFromOrientation(beta, gamma, screenAngle());
     if (gravity) report(gravity);
   };
   addEventListener('deviceorientation', listener);

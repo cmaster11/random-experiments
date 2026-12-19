@@ -13,6 +13,16 @@ const SETTLE_STEPS = 5 / STEP;
 const GREETING = "Felafel! Rollin', vibin'!";
 /** In milliseconds. */
 const GREETING_TIME = 2000;
+const PRESS_EVENTS = [
+  'pointerdown',
+  'pointerup',
+  'mousedown',
+  'mouseup',
+  'touchstart',
+  'touchend',
+  'click',
+  'dblclick',
+];
 const DOWN: Point = { x: 0, y: 1 };
 const WEIGHTLESS: Point = { x: 0, y: 0 };
 
@@ -30,7 +40,10 @@ export function mountRoller(): void {
 
 function addFelafel(gravity: Point): void {
   // A second script tag on the same page gets here too.
-  if (document.querySelector('[data-felafel-roller]')) return;
+  const existing = document.querySelector('[data-felafel-roller]');
+  if (existing?.shadowRoot) return;
+  // Some sites restore a copy of an old body, and a copy has no shadow root.
+  existing?.remove();
   const host = createHost();
   const root = host.attachShadow({ mode: 'open' });
   document.body.append(host);
@@ -38,13 +51,12 @@ function addFelafel(gravity: Point): void {
   let roller: Roller | undefined;
   const observer = new ResizeObserver(() => {
     const size = { width: host.clientWidth, height: host.clientHeight };
-    if (roller) roller.resize(size);
+    // The observer also reports that the page removed the host.
+    if (!host.isConnected) roller?.dispose();
+    else if (roller) roller.resize(size);
     // A page in a hidden frame has no size yet.
     else if (size.width > 0 && size.height > 0) {
-      roller = new Roller(root, size, gravity, () => {
-        observer.disconnect();
-        host.remove();
-      });
+      roller = new Roller(root, size, gravity, observer);
     }
   });
   observer.observe(host);
@@ -78,7 +90,8 @@ class Roller {
   readonly #shape: Shape;
   readonly #simulation: Simulation;
   readonly #canvas: HTMLCanvasElement;
-  readonly #onDenied: () => void;
+  readonly #host: Element;
+  readonly #observer: ResizeObserver;
   readonly #tooltip: Tooltip;
   #size: Size;
   #gravity: Point;
@@ -92,10 +105,11 @@ class Roller {
   #nextFrame = 0;
   #lastFrame = 0;
 
-  constructor(root: ShadowRoot, size: Size, gravity: Point, onDenied: () => void) {
+  constructor(root: ShadowRoot, size: Size, gravity: Point, observer: ResizeObserver) {
     this.#size = size;
     this.#gravity = gravity;
-    this.#onDenied = onDenied;
+    this.#host = root.host;
+    this.#observer = observer;
     this.#radius = Math.min(MAX_RADIUS, MAX_VIEWPORT_PART * Math.min(size.width, size.height));
     const outline = createOutline(this.#radius, SEED);
     this.#shape = { outline, inertia: inertiaPerMass(outline) };
@@ -113,6 +127,12 @@ class Roller {
   resize(size: Size): void {
     this.#size = size;
     if (!this.#nextFrame) this.#placeAtRest();
+  }
+
+  dispose(): void {
+    this.#stopWatching();
+    cancelAnimationFrame(this.#nextFrame);
+    this.#observer.disconnect();
   }
 
   #createCanvas(): HTMLCanvasElement {
@@ -159,6 +179,16 @@ class Roller {
       if (this.#needsPermission) void this.#askPermission();
       else this.#greet();
     });
+    // Else a tap closes an open menu of the page, or its analytics count a click.
+    for (const type of PRESS_EVENTS) {
+      canvas.addEventListener(
+        type,
+        (event) => {
+          event.stopPropagation();
+        },
+        { passive: true },
+      );
+    }
     // The focus and the text selection of the page stay as they are.
     canvas.addEventListener('mousedown', (event) => {
       event.preventDefault();
@@ -174,16 +204,16 @@ class Roller {
   }
 
   async #askPermission(): Promise<void> {
-    if (await requestPermission()) {
+    const granted = await requestPermission();
+    if (granted && this.#host.isConnected) {
       this.#needsPermission = false;
       // A listener from before the grant can stay silent.
       this.#stopWatching();
       this.#stopWatching = this.#watch();
       this.#greet();
     } else {
-      this.#stopWatching();
-      cancelAnimationFrame(this.#nextFrame);
-      this.#onDenied();
+      this.dispose();
+      this.#host.remove();
     }
   }
 
@@ -213,6 +243,10 @@ class Roller {
   }
 
   readonly #advance = (now: number): void => {
+    if (!this.#host.isConnected) {
+      this.dispose();
+      return;
+    }
     const seconds = (now - this.#lastFrame) / 1000;
     this.#lastFrame = now;
     if (!this.#grab) this.#simulation.advance(seconds, this.#size, this.#gravity);

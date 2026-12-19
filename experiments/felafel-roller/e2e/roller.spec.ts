@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import type { Point } from '../src/outline';
+
 const SCRIPT = '<script src="/felafel.js"></script>';
 const HOST = '[data-felafel-roller]';
 const GREETING = "Felafel! Rollin', vibin'!";
@@ -36,7 +38,7 @@ async function openWithFelafel(page: Page, host?: HostPage) {
   await expect(page.locator(`${HOST} canvas`)).toBeVisible();
 }
 
-type Answer = 'granted' | 'denied' | 'failed' | 'pending';
+type Answer = 'granted' | 'denied' | 'failed' | 'pending' | 'slow';
 
 /** Makes the browser ask for the permission, as iOS does. */
 async function stubPermission(page: Page, answer: Answer) {
@@ -45,6 +47,11 @@ async function stubPermission(page: Page, answer: Answer) {
       requestPermission: () => {
         const { dataset } = document.documentElement;
         dataset.requests = String(Number(dataset.requests ?? 0) + 1);
+        if (result === 'slow') {
+          return new Promise((resolve) => {
+            setTimeout(resolve, 800, 'granted');
+          });
+        }
         if (result === 'pending') return new Promise(() => undefined);
         return result === 'failed' ? Promise.reject(new Error(result)) : Promise.resolve(result);
       },
@@ -56,25 +63,41 @@ async function requests(page: Page): Promise<number> {
   return Number(await page.locator('html').getAttribute('data-requests'));
 }
 
-/** Counts the animation frames and the tilt listeners that the script asks for. */
+/** Counts the animation loops and the tilt listeners that the script keeps. */
 async function watchActivity(page: Page) {
   await page.addInitScript(() => {
-    const activity = { frames: 0, listeners: 0 };
-    const nextFrame = window.requestAnimationFrame.bind(window);
+    const activity = { loops: 0, listeners: 0 };
+    const waiting = new Set<number>();
+    const watching = new Set<EventListener>();
+    const request = window.requestAnimationFrame.bind(window);
+    const cancel = window.cancelAnimationFrame.bind(window);
     const listen = window.addEventListener.bind(window);
     const unlisten = window.removeEventListener.bind(window);
     Object.assign(window, {
       activity,
       requestAnimationFrame: (callback: FrameRequestCallback) => {
-        activity.frames++;
-        return nextFrame(callback);
+        const id = request((now) => {
+          waiting.delete(id);
+          callback(now);
+          activity.loops = waiting.size;
+        });
+        waiting.add(id);
+        activity.loops = waiting.size;
+        return id;
+      },
+      cancelAnimationFrame: (id: number) => {
+        cancel(id);
+        waiting.delete(id);
+        activity.loops = waiting.size;
       },
       addEventListener: (type: string, listener: EventListener) => {
-        if (type === 'deviceorientation') activity.listeners++;
+        if (type === 'deviceorientation') watching.add(listener);
+        activity.listeners = watching.size;
         listen(type, listener);
       },
       removeEventListener: (type: string, listener: EventListener) => {
-        if (type === 'deviceorientation') activity.listeners--;
+        if (type === 'deviceorientation') watching.delete(listener);
+        activity.listeners = watching.size;
         unlisten(type, listener);
       },
     });
@@ -83,7 +106,7 @@ async function watchActivity(page: Page) {
 
 async function activity(page: Page) {
   return page.evaluate(
-    () => (window as unknown as { activity: { frames: number; listeners: number } }).activity,
+    () => (window as unknown as { activity: { loops: number; listeners: number } }).activity,
   );
 }
 
@@ -158,13 +181,45 @@ async function expectTooltipInside(page: Page, text: string, width: number, heig
   expect(box.y + box.height <= ball.top || box.y >= ball.bottom).toBe(true);
 }
 
+/** Replaces the body and runs the script again, as some sites do for each navigation. */
+async function swapBody(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const body = document.createElement('body');
+        const script = document.createElement('script');
+        script.src = '/felafel.js';
+        script.onload = resolve;
+        body.append(script);
+        document.body.replaceWith(body);
+      }),
+  );
+}
+
+async function waitFrames(page: Page, count: number) {
+  await page.evaluate(async (frames) => {
+    for (let i = 0; i < frames; i++) await new Promise(requestAnimationFrame);
+  }, count);
+}
+
+async function expectTooltipNear(page: Page, text: string) {
+  const box = await page.getByText(text, { exact: true }).boundingBox();
+  const ball = await felafel(page);
+  if (!box) throw new Error('No tooltip');
+  expect(Math.abs(box.x + box.width / 2 - ball.x)).toBeLessThan(3);
+  const gap = ball.top - (box.y + box.height);
+  expect(gap).toBeGreaterThan(3);
+  expect(gap).toBeLessThan(20);
+  expect(box.height).toBeLessThan(30);
+}
+
 test.describe('who sees the felafel', () => {
   test('nothing is added without an event', async ({ page }) => {
     await watchActivity(page);
     await openHost(page);
     await page.waitForTimeout(500);
     await expect(page.locator(HOST)).toHaveCount(0);
-    expect((await activity(page)).frames).toBe(0);
+    expect((await activity(page)).loops).toBe(0);
   });
 
   test('nothing is added after an event without angles', async ({ page }) => {
@@ -173,7 +228,7 @@ test.describe('who sees the felafel', () => {
     await turnPhone(page, null, null);
     await page.waitForTimeout(500);
     await expect(page.locator(HOST)).toHaveCount(0);
-    expect((await activity(page)).frames).toBe(0);
+    expect((await activity(page)).loops).toBe(0);
   });
 
   test('the first real event adds the felafel', async ({ page }) => {
@@ -204,20 +259,55 @@ test.describe('motion', () => {
   test('drag and throw', async ({ page }) => {
     await openWithFelafel(page);
     await page.waitForTimeout(3000);
-    await grab(page);
-    await page.mouse.move(400, 300, { steps: 10 });
+    const start = await felafel(page);
+
+    // The events carry their own times, so the speed of the test machine does not matter.
+    const session = await page.context().newCDPSession(page);
+    const epoch = Date.now() / 1000;
+    const mouse = (type: 'Pressed' | 'Moved' | 'Released', at: number, x: number, y: number) =>
+      session.send('Input.dispatchMouseEvent', {
+        type: `mouse${type}`,
+        timestamp: epoch + at / 1000,
+        x,
+        y,
+        button: 'left',
+        buttons: type === 'Released' ? 0 : 1,
+        clickCount: 1,
+      });
+    await mouse('Pressed', 0, start.x, start.y);
+    await mouse('Moved', 300, 400, 300);
+    await mouse('Moved', 900, 400, 300);
+    await waitFrames(page, 2);
     const held = await felafel(page);
     expect(Math.hypot(held.x - 400, held.y - 300)).toBeLessThan(15);
 
     // On a phone that lies flat, only the throw moves the felafel.
     await turnPhone(page, 0, 0);
-    for (let step = 1; step <= 8; step++) {
-      await page.mouse.move(400 - 10 * step, 300 - 10 * step);
-      await page.waitForTimeout(16);
-    }
-    await page.mouse.up();
-    await expect.poll(async () => held.x - (await felafel(page)).x).toBeGreaterThan(130);
-    await expect.poll(async () => held.y - (await felafel(page)).y).toBeGreaterThan(130);
+    await mouse('Moved', 1020, 370, 270);
+    await mouse('Released', 1025, 370, 270);
+    await expect
+      .poll(async () => {
+        const { x, y } = await felafel(page);
+        return Math.min(held.x - x, held.y - y);
+      })
+      .toBeGreaterThan(60);
+  });
+
+  test('falls when the browser cancels the touch', async ({ browser }) => {
+    const page = await browser.newPage({ hasTouch: true });
+    await openWithFelafel(page);
+    await page.waitForTimeout(3000);
+    const { x, y } = await felafel(page);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchCancel', points: Point[]) =>
+      session.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    await touch('touchStart', [{ x, y }]);
+    await touch('touchMove', [{ x: 400, y: 300 }]);
+    await waitFrames(page, 2);
+    expect(Math.abs((await felafel(page)).y - 300)).toBeLessThan(15);
+    await touch('touchCancel', []);
+    await expectOnFloor(page, 600);
+    await page.close();
   });
 
   test('stays inside after a resize', async ({ page }) => {
@@ -303,6 +393,70 @@ test.describe('the host page', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a click on the felafel does not reach it', async ({ page }) => {
+    await openWithFelafel(page);
+    await page.evaluate(() => {
+      for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+        document.addEventListener(type, () => (document.title += type));
+      }
+    });
+    await page.waitForTimeout(3000);
+    await tap(page);
+    await expect(page.getByText(GREETING)).toBeVisible();
+    await expect(page).toHaveTitle('');
+  });
+
+  test('can swap its body and run the script again', async ({ page }) => {
+    await watchActivity(page);
+    await openWithFelafel(page);
+    for (let i = 0; i < 3; i++) {
+      await swapBody(page);
+      await turnPhone(page, 90, 0);
+      await expect(page.locator(`${HOST} canvas`)).toBeVisible();
+    }
+    await waitFrames(page, 5);
+    expect(await activity(page)).toEqual({ loops: 1, listeners: 1 });
+  });
+
+  test('can remove the felafel while it waits for the first touch', async ({ page }) => {
+    await watchActivity(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openWithFelafel(page);
+    expect(await activity(page)).toEqual({ loops: 0, listeners: 1 });
+    await page.locator(HOST).evaluate((host) => {
+      host.remove();
+    });
+    await waitFrames(page, 5);
+    expect(await activity(page)).toEqual({ loops: 0, listeners: 0 });
+  });
+
+  test('can remove the felafel while the visitor answers', async ({ page }) => {
+    await watchActivity(page);
+    await stubPermission(page, 'slow');
+    await openHost(page);
+    await page.waitForTimeout(3000);
+    await tap(page);
+    await page.locator(HOST).evaluate((host) => {
+      host.remove();
+    });
+    await page.waitForTimeout(1500);
+    expect(await activity(page)).toEqual({ loops: 0, listeners: 0 });
+  });
+
+  test('can restore a copy of an old body', async ({ page }) => {
+    await openWithFelafel(page);
+    await page.evaluate(() => {
+      document.body.replaceWith(document.body.cloneNode(true));
+      const script = document.createElement('script');
+      script.src = '/felafel.js';
+      document.body.append(script);
+      return new Promise((resolve) => (script.onload = resolve));
+    });
+    await turnPhone(page, 90, 0);
+    await expect(page.locator(`${HOST} canvas`)).toBeVisible();
+    await expect(page.locator(HOST)).toHaveCount(1);
+  });
+
   test('can load the script twice', async ({ page }) => {
     await openWithFelafel(page, { body: SCRIPT + SCRIPT });
     await turnPhone(page, 90, 0);
@@ -343,15 +497,13 @@ test.describe('the tap', () => {
       await stubPermission(page, answer);
       await openHost(page);
       await expect(page.locator(`${HOST} canvas`)).toBeVisible();
-      expect((await activity(page)).listeners).toBe(1);
+      expect(await activity(page)).toEqual({ loops: 1, listeners: 1 });
       await page.waitForTimeout(3000);
 
       await tap(page);
       await expect(page.locator(HOST)).toHaveCount(0);
-      const { frames, listeners } = await activity(page);
-      expect(listeners).toBe(0);
       await page.waitForTimeout(300);
-      expect((await activity(page)).frames).toBe(frames);
+      expect(await activity(page)).toEqual({ loops: 0, listeners: 0 });
       expect(errors).toEqual([]);
     });
   }
@@ -366,7 +518,48 @@ test.describe('the tap', () => {
 
   test('no tooltip when no tap is needed', async ({ page }) => {
     await openWithFelafel(page);
-    await expect(page.getByText('tap me')).toHaveCount(0);
+    await waitFrames(page, 5);
+    expect(await page.getByText('tap me').count()).toBe(0);
+  });
+
+  test('the tooltip follows the felafel', async ({ page }) => {
+    await stubPermission(page, 'granted');
+    await openHost(page);
+    await page.waitForTimeout(3000);
+    await expectTooltipNear(page, 'tap me');
+    await grab(page);
+    for (const [x, y] of [
+      [200, 200],
+      [600, 400],
+    ] as const) {
+      await page.mouse.move(x, y, { steps: 5 });
+      await waitFrames(page, 2);
+      expect(Math.abs((await felafel(page)).x - x)).toBeLessThan(15);
+      await expectTooltipNear(page, 'tap me');
+    }
+  });
+
+  test('a click on the tooltip reaches the page', async ({ page }) => {
+    await stubPermission(page, 'granted');
+    await openHost(page, {
+      body: `<button style="position: fixed; inset: 0; width: 100%">Order</button>${SCRIPT}`,
+    });
+    await page.evaluate(() => {
+      document.querySelector('button')?.addEventListener('click', () => {
+        document.title = 'ordered';
+      });
+    });
+    await page.waitForTimeout(3000);
+    const box = await page.getByText('tap me', { exact: true }).boundingBox();
+    if (!box) throw new Error('No tooltip');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page).toHaveTitle('ordered');
+  });
+
+  test('the tooltip reads from left to right on a right-to-left page', async ({ page }) => {
+    await stubPermission(page, 'granted');
+    await openHost(page, { body: `<script>document.dir = 'rtl'</script>${SCRIPT}` });
+    await expect(page.getByText('tap me', { exact: true })).toHaveCSS('direction', 'ltr');
   });
 
   test('reduced motion shows the tooltip until the first touch', async ({ page }) => {

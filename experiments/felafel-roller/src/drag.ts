@@ -9,14 +9,24 @@ const WINDOW = 100;
 /** In px. A finger is never completely still. */
 const TAP_TRAVEL = 10;
 
-/** The mean velocity of the pointer just before the release, in px/s. */
+/** The mean velocity of the pointer over the last 100 ms before the release, in px/s. */
 export function throwVelocity(trail: Sample[], releaseTime: number): Point {
-  const recent = trail.filter(({ time }) => time >= releaseTime - WINDOW);
-  const first = recent[0];
-  const last = recent.at(-1);
-  if (!first || !last || first.time >= releaseTime) return { x: 0, y: 0 };
-  const seconds = (releaseTime - first.time) / 1000;
-  return { x: (last.x - first.x) / seconds, y: (last.y - first.y) / seconds };
+  const windowStart = releaseTime - WINDOW;
+  const next = trail.findIndex(({ time }) => time > windowStart);
+  const first = trail[next];
+  const last = trail[trail.length - 1];
+  if (!first || !last) return { x: 0, y: 0 };
+  // On a busy page, the window can hold only one sample.
+  const before = trail[next - 1];
+  const start = before ? between(before, first, windowStart) : first;
+  if (start.time >= releaseTime) return { x: 0, y: 0 };
+  const seconds = (releaseTime - start.time) / 1000;
+  return { x: (last.x - start.x) / seconds, y: (last.y - start.y) / seconds };
+}
+
+function between(a: Sample, b: Sample, time: number): Sample {
+  const part = (time - a.time) / (b.time - a.time);
+  return { time, x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part };
 }
 
 /** Whether the pointer stayed near the place where it went down. */

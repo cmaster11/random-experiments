@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { gravityFromOrientation, needsPermission, requestPermission } from './tilt';
+import { gravityFromOrientation, needsPermission, requestPermission, screenAngle } from './tilt';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,6 +22,16 @@ test.each([
 
 test('ignores an event without angles', () => {
   expect(gravityFromOrientation(null, null, 0)).toBeNull();
+});
+
+test.each([
+  ['the screen orientation', { orientation: { angle: 90 } }, 0, 90],
+  ['the window orientation of an old iOS', {}, -90, -90],
+  ['no orientation at all', {}, undefined, 0],
+])('reads the screen angle from %s', (_name, screen, orientation, angle) => {
+  vi.stubGlobal('screen', screen);
+  vi.stubGlobal('orientation', orientation);
+  expect(screenAngle()).toBe(angle);
 });
 
 test('needs a permission only where the browser can ask for it', () => {

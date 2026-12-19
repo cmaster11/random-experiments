@@ -45,6 +45,8 @@ function createElement(): HTMLElement {
     color: '#5b2c0e',
     font: '700 12px/1 ui-rounded, system-ui, sans-serif',
     textAlign: 'center',
+    // `all: initial` on the host does not reset it.
+    direction: 'ltr',
     willChange: 'transform',
   });
   return element;
