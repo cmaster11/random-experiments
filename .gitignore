@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+/_site/
+
+# Test artifacts
+test-results/
+playwright-report/
+
+# Local notes and agent scratch
+/docs/superpowers/
+.superpowers/
+
+# Secrets and generated secret types
+.env*
+.kici/.secrets
+.kici/types/
