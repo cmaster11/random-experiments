@@ -44,9 +44,19 @@ in the repo root.
 | `mise run repo:lint`  | Runs ESLint, Prettier, the README index check, gitleaks |
 | `mise run repo:test`  | Runs the tests of the root scripts                      |
 | `mise run repo:index` | Writes the experiment list in this README               |
+| `mise run repo:site`  | Assembles the Pages site in `_site/`                    |
 
 Run the tasks of an experiment in its own folder, for example
 `mise -C experiments/<slug> run test`.
+
+## Pages site
+
+`mise run repo:site` writes the landing page and copies the built page of each experiment to
+`_site/<slug>/`. First, run the `build` task of each experiment that has a `site`.
+
+`node scripts/publish-pages.mjs <owner/repo> <sha>` pushes `_site/` to the branch `gh-pages` of the
+GitHub repo over SSH. The branch then holds one commit, `Publish <sha>`, without the earlier
+history.
 
 ## License
 

@@ -2,7 +2,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const PAGES_URL = 'https://cmaster11.github.io/random-experiments/';
-export const SOURCE_URL = 'https://github.com/cmaster11/random-experiments/tree/main/experiments/';
+export const REPO_URL = 'https://github.com/cmaster11/random-experiments';
+export const SOURCE_URL = `${REPO_URL}/tree/main/experiments/`;
 
 /**
  * @typedef {object} Experiment

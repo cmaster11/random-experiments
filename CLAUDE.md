@@ -23,6 +23,7 @@ root holds only the shared checks and the scripts that read the experiment metad
 | `mise run repo:lint`  | Before each commit and after it, because gitleaks scans only commits |
 | `mise run repo:test`  | After a change in `scripts/`                                         |
 | `mise run repo:index` | After a change of an `experiment.json`                               |
+| `mise run repo:site`  | To check the landing page in a browser, after the experiment builds  |
 
 The root tasks have the prefix `repo:`. The tasks of an experiment have no prefix and run in its
 folder: `mise -C experiments/<slug> run <task>`.

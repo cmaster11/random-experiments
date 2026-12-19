@@ -22,3 +22,7 @@ run = "node --test 'scripts/*.test.mjs'"
 [tasks."repo:index"]
 description = "Write the experiment index in README.md"
 run = "node scripts/readme-index.mjs"
+
+[tasks."repo:site"]
+description = "Assemble the landing page and the built experiment sites into _site/"
+run = "node scripts/site.mjs"

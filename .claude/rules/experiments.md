@@ -31,4 +31,5 @@ Define the tasks `setup`, `lint`, `test` and `build`. Pin each extra tool of the
 
 ## Site
 
-Use relative URLs. GitHub Pages serves the site under `/random-experiments/<slug>/`, not under `/`.
+The built folder must hold an `index.html`. Use relative URLs: GitHub Pages serves the site under
+`/random-experiments/<slug>/`, not under `/`.
