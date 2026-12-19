@@ -56,7 +56,8 @@ test('falls and comes to rest on the floor', () => {
 test.each([
   ['upright', down],
   ['almost flat', { x: 0, y: 0.3 }],
-])('any throw ends still on a flat side, with the phone %s', (_pose, gravity) => {
+  ['tilted toward a corner', { x: 0.5, y: 0.85 }],
+])('any throw comes to rest, with the phone %s', (_pose, gravity) => {
   for (let i = 0; i < 30; i++) {
     const thrown = {
       x: 60 + i * 9,

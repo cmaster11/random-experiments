@@ -40,7 +40,7 @@ const BOUNCE_SPEED = 120;
 /**
  * A vertex this close to a wall, in px, already touches it. Without this margin, the push out of
  * the floor lifts one of the two vertices that carry the body. In weak gravity, the body then rocks
- * forever.
+ * for a long time.
  */
 const TOUCH_DISTANCE = 0.1;
 
