@@ -47,6 +47,24 @@ test('writes one line per experiment', () => {
   assert.equal(index.split('\n').length, 2);
 });
 
+test('escapes Markdown in the title and the description', () => {
+  const index = renderIndex([
+    {
+      slug: 'a',
+      ...valid,
+      title: '*fast* __init__ `code` back\\slash',
+      description: '[a](b) <b> &amp; ~~old~~ https://example.com/a_b',
+    },
+  ]);
+  assert.ok(
+    index.includes(
+      String.raw`**\*fast\* \_\_init\_\_ \`code\` back\\slash**: ` +
+        String.raw`\[a\](b) \<b> \&amp; \~\~old\~\~ https\://example.com/a\_b (`,
+    ),
+    index,
+  );
+});
+
 test('says when there are no experiments', () => {
   assert.equal(renderIndex([]), 'No experiments yet.');
 });

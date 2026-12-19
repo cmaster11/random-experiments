@@ -17,8 +17,8 @@ export const SOURCE_URL = 'https://github.com/cmaster11/random-experiments/tree/
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const singleLine = {
-  expected: 'a single line of text',
-  accepts: (value) => /^\S.*$/.test(value),
+  expected: 'one line of words, with one space between them',
+  accepts: (value) => /^\S+( \S+)*$/.test(value),
 };
 
 const FIELDS = {
@@ -54,6 +54,9 @@ export function parseExperiment(slug, json) {
   } catch (cause) {
     throw new Error(`Experiment "${slug}": experiment.json is not valid JSON`, { cause });
   }
+  if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
+    throw new Error(`Experiment "${slug}": experiment.json must hold a JSON object`);
+  }
   for (const field of Object.keys(metadata)) {
     if (!Object.hasOwn(FIELDS, field)) {
       throw new Error(`Experiment "${slug}": unknown field "${field}"`);
@@ -83,8 +86,14 @@ export async function loadExperiments(root) {
     ),
   );
   return experiments.sort(
-    (a, b) => b.created.localeCompare(a.created) || a.slug.localeCompare(b.slug),
+    (a, b) => compareText(b.created, a.created) || compareText(a.slug, b.slug),
   );
+}
+
+// `localeCompare` would make the order depend on the locale of the host.
+function compareText(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
 
 async function listSlugs(root) {

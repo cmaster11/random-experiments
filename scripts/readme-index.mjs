@@ -6,6 +6,12 @@ import { loadExperiments, PAGES_URL } from './experiments.mjs';
 const START = '<!-- experiments:start -->';
 const END = '<!-- experiments:end -->';
 
+// The colon of a URL is escaped too: GitHub would link the URL with the
+// backslashes of the other escapes in it.
+function escapeMarkdown(text) {
+  return text.replace(/[\\`*_[\]<&~]|:(?=\/\/)/g, '\\$&');
+}
+
 /** @param {import('./experiments.mjs').Experiment[]} experiments */
 export function renderIndex(experiments) {
   if (experiments.length === 0) return 'No experiments yet.';
@@ -13,7 +19,7 @@ export function renderIndex(experiments) {
     .map(({ slug, title, description, emoji, site }) => {
       const links = [`[source](experiments/${slug}/)`];
       if (site) links.unshift(`[live page](${PAGES_URL}${slug}/)`);
-      return `- ${emoji} **${title}**: ${description} (${links.join(', ')})`;
+      return `- ${emoji} **${escapeMarkdown(title)}**: ${escapeMarkdown(description)} (${links.join(', ')})`;
     })
     .join('\n');
 }

@@ -41,6 +41,8 @@ test('names the slug and the field of a bad value', () => {
   for (const [field, value] of [
     ['title', ''],
     ['title', 'two\nlines'],
+    ['title', 'two  spaces'],
+    ['title', 'trailing space '],
     ['description', 3],
     ['emoji', undefined],
     ['created', '19/12/2026'],
@@ -62,6 +64,15 @@ test('names the slug of malformed JSON', () => {
   assert.throws(() => parseExperiment('falafel-roller', '{'), /falafel-roller.*JSON/);
 });
 
+test('names the slug when the JSON is not an object', () => {
+  for (const json of ['null', '[]', '3', '"text"']) {
+    assert.throws(
+      () => parseExperiment('falafel-roller', json),
+      /^Error: Experiment "falafel-roller": .*JSON object/,
+    );
+  }
+});
+
 test('rejects a slug that is not kebab-case', () => {
   assert.throws(() => parseExperiment('Bad Slug', JSON.stringify(valid)), /Bad Slug/);
 });
@@ -69,13 +80,13 @@ test('rejects a slug that is not kebab-case', () => {
 test('loads the newest experiment first, then sorts by slug', async (t) => {
   const root = await createRoot(t, {
     older: { ...valid, created: '2026-01-31' },
-    'newer-b': valid,
-    'newer-a': valid,
+    zulu: valid,
+    tango: valid,
   });
   const experiments = await loadExperiments(root);
   assert.deepEqual(
     experiments.map(({ slug }) => slug),
-    ['newer-a', 'newer-b', 'older'],
+    ['tango', 'zulu', 'older'],
   );
 });
 

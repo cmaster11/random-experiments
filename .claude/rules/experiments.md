@@ -10,19 +10,20 @@ paths:
 - The path is `experiments/<slug>/`, with the slug in kebab-case.
 - The folder is self-contained and can use any language. It imports nothing from another experiment.
 - `README.md` says what the experiment is and how to run it.
+- The files follow the root `.prettierrc`: `mise run repo:lint` checks them with Prettier.
 
 ## `experiment.json`
 
 | Field         | Value                                                  |
 | ------------- | ------------------------------------------------------ |
-| `title`       | One line                                               |
-| `description` | One line                                               |
+| `title`       | One line, with single spaces between the words         |
+| `description` | One line, with single spaces between the words         |
 | `emoji`       | One emoji                                              |
 | `created`     | The date, as `YYYY-MM-DD`                              |
 | `site`        | The built static folder. Omit it when there is no page |
 
-`scripts/experiments.mjs` rejects any other field. After a change of this file, run
-`mise run repo:index`.
+`scripts/experiments.mjs` rejects any other field. After a change of `experiment.json`,
+run `mise run repo:index`.
 
 ## `.mise.toml`
 
