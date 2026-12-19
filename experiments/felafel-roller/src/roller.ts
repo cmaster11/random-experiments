@@ -6,8 +6,8 @@ import { needsPermission, requestPermission, watchGravity } from './tilt';
 import { Tooltip } from './tooltip';
 
 const SEED = 7;
-const MAX_RADIUS = 48;
-const MAX_VIEWPORT_PART = 0.15;
+const MAX_RADIUS = 24;
+const MAX_VIEWPORT_PART = 0.075;
 /** Enough for the felafel to come to rest from just above the floor. */
 const SETTLE_STEPS = 5 / STEP;
 const GREETING = "Felafel! Rollin', vibin'!";

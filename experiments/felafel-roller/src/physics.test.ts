@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createOutline, inertiaPerMass, type Point } from './outline';
 import { type Body, MAX_SPEED, type Shape, Simulation, type Size, STEP, stepBody } from './physics';
 
-const outline = createOutline(48, 7);
+const outline = createOutline(24, 7);
 const shape: Shape = { outline, inertia: inertiaPerMass(outline) };
 const room: Size = { width: 400, height: 800 };
 const down: Point = { x: 0, y: 1 };
