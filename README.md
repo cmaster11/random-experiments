@@ -36,27 +36,37 @@ Small experiments of any kind, in any language. Each experiment has its own fold
 
 ## Commands
 
-Install [mise](https://mise.jdx.dev/). Then run `mise install` and `mise exec -- pnpm install`
-in the repo root.
+Install [mise](https://mise.jdx.dev/). Then run these commands in the repo root:
 
-| Command               | What it does                                            |
-| --------------------- | ------------------------------------------------------- |
-| `mise run repo:lint`  | Runs ESLint, Prettier, the README index check, gitleaks |
-| `mise run repo:test`  | Runs the tests of the root scripts                      |
-| `mise run repo:index` | Writes the experiment list in this README               |
-| `mise run repo:site`  | Assembles the Pages site in `_site/`                    |
+```sh
+mise install
+mise exec -- pnpm install
+mise exec -- pnpm --dir .kici install
+```
+
+| Command               | What it does                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `mise run repo:lint`  | Runs ESLint, Prettier, the workflow type check, the README index check, gitleaks |
+| `mise run repo:test`  | Runs the tests of the root scripts                                               |
+| `mise run repo:index` | Writes the experiment list in this README                                        |
+| `mise run repo:site`  | Assembles the Pages site in `_site/`                                             |
 
 Run the tasks of an experiment in its own folder, for example
 `mise -C experiments/<slug> run test`.
 
-## Pages site
+## Deployment
 
-`mise run repo:site` writes the landing page and copies the built page of each experiment to
-`_site/<slug>/`. First, run the `build` task of each experiment that has a `site`.
+[KiCI](https://kici.dev) checks each pull request and each push to `main`. The workflow
+[`.kici/workflows/ci.ts`](.kici/workflows/ci.ts) runs the root checks and the tasks `setup`, `lint`,
+`test` and `build` of each experiment.
 
-`node scripts/publish-pages.mjs <owner/repo> <sha>` pushes `_site/` to the branch `gh-pages` of the
-GitHub repo over SSH. The branch then holds one commit, `Publish <sha>`, without the earlier
-history.
+After a push to `main`, the workflow also publishes the
+[Pages site](https://cmaster11.github.io/random-experiments/). The site holds the landing page and
+the built page of each experiment in `<slug>/`. GitHub Pages serves it from the branch `gh-pages`,
+which holds one commit, `Publish <sha>`, without the earlier history.
+
+To see the site locally, run the `build` task of each experiment that has a `site`. Then run
+`mise run repo:site`, which writes the site to `_site/`.
 
 ## License
 

@@ -7,10 +7,11 @@ gitleaks = "8.30.1"
 # would hide a missing `lint` in an experiment.
 
 [tasks."repo:lint"]
-description = "Run ESLint, Prettier, the README index check and gitleaks"
+description = "Run ESLint, Prettier, the workflow type check, the README index check and gitleaks"
 run = [
   "pnpm eslint --max-warnings 0 .",
   "pnpm prettier --check .",
+  "pnpm --dir .kici typecheck",
   "node scripts/readme-index.mjs --check",
   "gitleaks git . --no-banner --redact",
 ]

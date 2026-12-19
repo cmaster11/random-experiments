@@ -1,0 +1,15 @@
+{
+  "name": "random-experiments-workflows",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "compile": "npx --yes kici@0.30.0 compile",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@kici-dev/sdk": "0.30.0",
+    "typescript": "6.0.3"
+  }
+}

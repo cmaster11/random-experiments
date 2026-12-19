@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 45,
+  "minReaderVersion": 42,
+  "source": {
+    "file": ".kici/workflows/ci.ts",
+    "export": "#default"
+  },
+  "contentHash": "648654252aa8a784d352c23c714167c2774151e056f046c68732bec37ab65608",
+  "lockfileHash": "d05e00c6fabaaa11018cb21e73bb97a88f7d6970f57631c43d9992f8cf06d936",
+  "workflows": [
+    {
+      "name": "ci",
+      "source": {
+        "file": ".kici/workflows/ci.ts",
+        "export": "#default"
+      },
+      "contentHash": "175795dc8830ac6fb1197af9e6f1d7ecc18cb563b033f0ddd7b3456d545e0d21",
+      "compileSchemaVersion": 7,
+      "triggers": [
+        {
+          "_type": "pr",
+          "events": [
+            "opened",
+            "synchronize",
+            "reopened",
+            "closed"
+          ],
+          "targetBranches": [
+            {
+              "type": "glob",
+              "pattern": "main"
+            }
+          ],
+          "sourceBranches": [],
+          "paths": []
+        },
+        {
+          "_type": "push",
+          "branches": [
+            {
+              "type": "glob",
+              "pattern": "main"
+            }
+          ],
+          "paths": []
+        }
+      ],
+      "jobs": [
+        {
+          "_type": "static",
+          "name": "repo",
+          "runsOn": [
+            {
+              "kind": "exact",
+              "value": "linux"
+            },
+            {
+              "kind": "exact",
+              "value": "container"
+            }
+          ],
+          "runsOnPick": "deterministic",
+          "needs": [],
+          "steps": [
+            {
+              "name": "unshallow",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 8,
+                "column": 3
+              }
+            },
+            {
+              "name": "install",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 13,
+                "column": 3
+              }
+            },
+            {
+              "name": "lint",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 17,
+                "column": 3
+              }
+            },
+            {
+              "name": "test",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 20,
+                "column": 3
+              }
+            }
+          ],
+          "init": {
+            "mise": {
+              "version": "2026.5.1"
+            }
+          }
+        },
+        {
+          "_type": "static",
+          "name": "experiments",
+          "runsOn": [
+            {
+              "kind": "exact",
+              "value": "linux"
+            },
+            {
+              "kind": "exact",
+              "value": "container"
+            }
+          ],
+          "runsOnPick": "deterministic",
+          "needs": [],
+          "steps": [
+            {
+              "name": "tools",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 35,
+                "column": 3
+              }
+            },
+            {
+              "name": "setup",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 46,
+                "column": 19
+              }
+            },
+            {
+              "name": "lint",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 46,
+                "column": 19
+              }
+            },
+            {
+              "name": "test",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 46,
+                "column": 19
+              }
+            },
+            {
+              "name": "build",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 46,
+                "column": 19
+              }
+            },
+            {
+              "name": "site",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 51,
+                "column": 3
+              }
+            }
+          ],
+          "init": {
+            "mise": {
+              "version": "2026.5.1"
+            }
+          }
+        },
+        {
+          "_type": "static",
+          "name": "publish",
+          "runsOn": [
+            {
+              "kind": "exact",
+              "value": "linux"
+            },
+            {
+              "kind": "exact",
+              "value": "container"
+            }
+          ],
+          "runsOnPick": "deterministic",
+          "gitCredentials": {
+            "default": {
+              "kind": "ssh",
+              "privateKeySecret": "random-experiments-pages:PAGES_DEPLOY_KEY"
+            }
+          },
+          "needs": [
+            "repo",
+            "experiments"
+          ],
+          "steps": [
+            {
+              "name": "publish",
+              "hasOutputs": false,
+              "sourceLocation": {
+                "file": ".kici/workflows/ci.ts",
+                "line": 68,
+                "column": 10
+              }
+            }
+          ],
+          "rules": [
+            {
+              "_type": "dynamic",
+              "label": "push to main",
+              "source": {
+                "file": ".kici/workflows/ci.ts",
+                "index": 200
+              }
+            }
+          ],
+          "contexts": [
+            {
+              "value": "random-experiments-pages",
+              "dynamic": false
+            }
+          ],
+          "init": {
+            "apt": {
+              "packages": [
+                "openssh-client"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

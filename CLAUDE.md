@@ -11,6 +11,8 @@ root holds only the shared checks and the scripts that read the experiment metad
   each commit.
 - `.claude/rules/experiments.md` holds the contract of an experiment folder. Read it before you add
   or change an experiment.
+- `.claude/rules/ci.md` describes the KiCI workflow. After a change in `.kici/`, run
+  `pnpm --dir .kici compile` and commit `.kici/kici.lock.json` in the same commit.
 - Work on `main`, without feature branches. Use conventional commits in sentence case.
 - Specs and plans stay uncommitted. Git ignores `docs/superpowers/` and `.superpowers/`.
 - Write root scripts as `.mjs` modules in `scripts/`, with no runtime dependencies. Export the
