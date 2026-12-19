@@ -29,8 +29,10 @@ Small experiments of any kind, in any language. Each experiment has its own fold
    `site` is the folder that holds the built static page. Omit it when the experiment has no page.
 
 3. Add a `README.md` that says what the experiment is and how to run it.
-4. Add a `.mise.toml` with the tasks `setup`, `lint`, `test` and `build`.
+4. Add a `.mise.toml` with the tasks `setup`, `lint`, `test` and `build`. Run
+   `mise -C experiments/<slug> trust`, because mise does not run an untrusted config.
 5. Run `mise run repo:index` to update the list above.
+6. Run `mise run repo:lint`.
 
 [`.claude/rules/experiments.md`](.claude/rules/experiments.md) holds the full contract.
 
@@ -39,6 +41,7 @@ Small experiments of any kind, in any language. Each experiment has its own fold
 Install [mise](https://mise.jdx.dev/). Then run these commands in the repo root:
 
 ```sh
+mise trust
 mise install
 mise exec -- pnpm install
 mise exec -- pnpm --dir .kici install
@@ -56,7 +59,7 @@ Run the tasks of an experiment in its own folder, for example
 
 ## Deployment
 
-[KiCI](https://kici.dev) checks each pull request and each push to `main`. The workflow
+[KiCI](https://kici.dev) checks each pull request from this repo and each push to `main`. The workflow
 [`.kici/workflows/ci.ts`](.kici/workflows/ci.ts) runs the root checks and the tasks `setup`, `lint`,
 `test` and `build` of each experiment.
 

@@ -44,8 +44,9 @@ Run the tasks in this folder:
 | `mise run build` | Builds the script and the demo page (`dist/`) |
 | `mise run e2e`   | Runs the browser tests                        |
 
-The browser tests use the Chromium of Playwright. Install it with
-`pnpm playwright install chromium`, or set `CHROMIUM_PATH` to another Chromium.
+CI does not run the browser tests, so run them before each commit. They use the Chromium of
+Playwright. Install it with `pnpm playwright install chromium`, or set `CHROMIUM_PATH` to another
+Chromium.
 
 `node build.mjs --serve 4173` serves the demo on `http://127.0.0.1:4173` and builds it again on each
 request.

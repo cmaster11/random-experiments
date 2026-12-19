@@ -15,8 +15,8 @@ paths:
 | `publish`     | Pushes `_site/` to the branch `gh-pages`, only after a push to `main`                |
 
 Right before the push, `publish` checks that its commit is still the head of `main`. When `main` has a
-newer commit, the job passes and publishes nothing, because the run of the newer commit publishes the
-site. So a slow run or a re-run of an old push does not bring back an old site.
+newer commit, the job passes and publishes nothing. The run of the newer commit publishes the site when
+its checks pass. So a slow run or a re-run of an old push does not bring back an old site.
 
 A new experiment needs no workflow change: `experiments` lists the folders in `experiments/`.
 

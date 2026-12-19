@@ -10,7 +10,8 @@ paths:
 - The path is `experiments/<slug>/`, with the slug in kebab-case.
 - The folder is self-contained and can use any language. It imports nothing from another experiment.
 - `README.md` says what the experiment is and how to run it.
-- The files follow the root `.prettierrc`: `mise run repo:lint` checks them with Prettier.
+- The files follow the root `.prettierrc`: `mise run repo:lint` checks them with Prettier. Put build
+  output in `dist/` or add it to the root `.gitignore`, because Prettier reads no nested one.
 
 ## `experiment.json`
 
