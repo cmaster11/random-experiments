@@ -22,8 +22,13 @@ const singleLine = {
   accepts: (value) => /^\S+( \S+)*$/.test(value),
 };
 
+const TITLE_LIMIT = 40;
+
 const FIELDS = {
-  title: singleLine,
+  title: {
+    expected: `${singleLine.expected}, and at most ${TITLE_LIMIT} characters`,
+    accepts: (value) => singleLine.accepts(value) && value.length <= TITLE_LIMIT,
+  },
   description: singleLine,
   emoji: singleLine,
   created: {

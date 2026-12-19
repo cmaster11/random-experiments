@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['experiments/', '.kici/', '_site/'] },
+  { ignores: ['experiments/', '.kici/', '_site/', '_site.partial/'] },
   js.configs.recommended,
   {
     files: ['scripts/**/*.mjs'],

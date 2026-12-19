@@ -62,8 +62,10 @@ test('publishPages pushes one parentless commit to gh-pages', async (t) => {
 test('publishPages fails with the error text of git', async (t) => {
   const { remote, cwd, site } = await createCheckout(t);
   await writeSite(site, { 'index.html': 'page' });
+  const run = (args, { env, ...options }) =>
+    runGit(args, { ...options, env: { ...env, LC_ALL: 'C' } });
   await assert.rejects(
-    publishPages({ site, remote: `${remote}.missing`, sha: 'aaa111', cwd, run: runGit }),
+    publishPages({ site, remote: `${remote}.missing`, sha: 'aaa111', cwd, run }),
     /does not appear to be a git repository/,
   );
 });

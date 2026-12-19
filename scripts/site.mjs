@@ -1,12 +1,12 @@
-import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { loadExperiments, REPO_URL, SOURCE_URL } from './experiments.mjs';
 
 // The page is an album, and each experiment is a stamp in it. The dashed frames of the empty places
 // are the background of the list, so the size of a cell must match the size of a background tile.
-// The colors and the angles count from the last stamp: a new experiment goes first, and the other
-// stamps keep their look.
+// The colors and the angles count from the last stamp, so the other stamps keep their look when an
+// experiment with a newer date goes first.
 const STYLE = `
 :root {
   color-scheme: light dark;
@@ -42,10 +42,12 @@ h1,
 h2 {
   font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'DejaVu Serif', 'Sitka Small', serif;
   font-weight: 700;
+  hyphens: auto;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-size: min(clamp(2.5rem, 7vw, 5rem), 17vw);
   line-height: 1;
   letter-spacing: -0.035em;
 }
@@ -60,7 +62,8 @@ p a {
 ul {
   --columns: 1;
   --cell: round(down, 100cqi / var(--columns), 1px);
-  --row: round(var(--cell) * 1.28, 1px);
+  --caption: 6rem;
+  --row: round(var(--cell) + var(--caption), 1px);
   display: grid;
   grid-template-columns: repeat(var(--columns), var(--cell));
   grid-auto-rows: var(--row);
@@ -72,22 +75,23 @@ ul {
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><rect x='20' y='20' style='width:calc(100% - 40px);height:calc(100% - 40px)' fill='none' stroke='%237f9690' stroke-opacity='.6' stroke-dasharray='1 5' stroke-linecap='round'/></svg>")
     0 0 / var(--cell) var(--row);
 }
-@container (width >= 320px) {
+@container (width >= 20rem) {
   ul {
     --columns: 2;
   }
 }
-@container (width >= 540px) {
+@container (width >= 33.75rem) {
   ul {
     --columns: 3;
   }
 }
-@container (width >= 860px) {
+@container (width >= 53.75rem) {
   ul {
+    --caption: 4.5rem;
     --columns: 4;
   }
 }
-@container (width >= 1200px) {
+@container (width >= 75rem) {
   ul {
     --columns: 5;
   }
@@ -107,6 +111,7 @@ li a {
   /* The holes need a whole number of 12px steps on each side. */
   --hole: 12px;
   --tint: #8fc7b5;
+  --postmark: 3.75rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -157,22 +162,22 @@ li a:hover {
 .picture {
   flex: 1;
   min-height: 0;
+  container-type: size;
   display: grid;
   place-items: center;
+  overflow: hidden;
+  /* The postmark covers this part of the picture. */
+  padding-top: calc(var(--postmark) - 8px);
   background: repeating-radial-gradient(circle at 50% 120%, #fff5 0 1px, #0000 1px 7px) var(--tint);
-  font-size: calc(var(--cell) * 0.42);
   line-height: 1;
+}
+.picture span {
+  font-size: min(60cqi, 80cqb);
 }
 h2 {
   margin-top: 12px;
-  font-size: 1.0625rem;
   line-height: 1.2;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
 }
 small {
   margin-top: 4px;
@@ -180,17 +185,17 @@ small {
 }
 time {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  width: 60px;
-  padding-inline: 14px;
+  width: var(--postmark);
+  padding-inline: 0.875rem;
   aspect-ratio: 1;
   border: 1.5px solid;
   border-radius: 50%;
   outline: 1px solid;
-  outline-offset: -6px;
+  outline-offset: -0.375rem;
   color: #23345c;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -217,7 +222,7 @@ function renderStamp({ slug, title, emoji, created, site }) {
   const date = dateFormat.format(new Date(created));
   return `<li>
 <a href="${site ? `./${slug}/` : `${SOURCE_URL}${slug}`}">
-<span class="picture" aria-hidden="true">${escapeHtml(emoji)}</span>
+<span class="picture" aria-hidden="true"><span>${escapeHtml(emoji)}</span></span>
 <h2>${escapeHtml(title)}</h2>${site ? '' : '\n<small>Code on GitHub</small>'}
 <time datetime="${created}">${date}</time>
 </a>
@@ -243,11 +248,11 @@ export function renderLanding(experiments) {
 </head>
 <body>
 <header>
-<h1>Random experiments</h1>
+<h1>Random experi&shy;ments</h1>
 <p>Small experiments of any kind, in any language. <a href="${REPO_URL}">See the code on GitHub</a></p>
 </header>
 <main>
-<ul>
+<ul role="list">
 ${experiments.map(renderStamp).join('\n')}
 </ul>
 </main>
@@ -256,32 +261,42 @@ ${experiments.map(renderStamp).join('\n')}
 `;
 }
 
+async function copySite(root, slug, site, destination) {
+  const folder = join(root, 'experiments', slug, site);
+  try {
+    await access(join(folder, 'index.html'));
+  } catch (cause) {
+    throw new Error(`Experiment "${slug}": ${site}/index.html is missing; build it first`, {
+      cause,
+    });
+  }
+  // A copied link would point to the local path of the original file.
+  await cp(folder, destination, { recursive: true, dereference: true });
+}
+
 /**
  * Assembles the landing page and the built site of each experiment.
  *
  * @param {string} root the repo root
- * @param {string} out the output folder. Its earlier content is deleted
+ * @param {string} out the output folder. A failed build leaves its earlier content in place
  */
 export async function buildSite(root, out) {
   const experiments = await loadExperiments(root);
-  const sites = experiments.filter(({ site }) => site);
-  for (const { slug, site } of sites) {
-    try {
-      await access(join(root, 'experiments', slug, site, 'index.html'));
-    } catch (cause) {
-      throw new Error(`Experiment "${slug}": ${site}/index.html is missing; build it first`, {
-        cause,
-      });
+  const partial = `${out}.partial`;
+  await rm(partial, { recursive: true, force: true });
+  try {
+    await mkdir(partial);
+    for (const { slug, site } of experiments.filter(({ site }) => site)) {
+      await copySite(root, slug, site, join(partial, slug));
     }
+    await writeFile(join(partial, 'index.html'), renderLanding(experiments));
+    // Without this file, GitHub Pages runs Jekyll, which drops the files that start with "_".
+    await writeFile(join(partial, '.nojekyll'), '');
+    await rm(out, { recursive: true, force: true });
+    await rename(partial, out);
+  } finally {
+    await rm(partial, { recursive: true, force: true });
   }
-  await rm(out, { recursive: true, force: true });
-  await mkdir(out);
-  for (const { slug, site } of sites) {
-    await cp(join(root, 'experiments', slug, site), join(out, slug), { recursive: true });
-  }
-  await writeFile(join(out, 'index.html'), renderLanding(experiments));
-  // Without this file, GitHub Pages runs Jekyll, which drops the files that start with "_".
-  await writeFile(join(out, '.nojekyll'), '');
 }
 
 if (import.meta.main) {

@@ -56,6 +56,13 @@ test('names the slug and the field of a bad value', () => {
   }
 });
 
+test('accepts a title of 40 characters and rejects a longer one', () => {
+  const parse = (length) =>
+    parseExperiment('a', JSON.stringify({ ...valid, title: 'x'.repeat(length) }));
+  assert.equal(parse(40).title.length, 40);
+  assert.throws(() => parse(41), /"a": "title" must be .*at most 40 characters/);
+});
+
 test('rejects an unknown field', () => {
   assert.throws(() => parseExperiment('a', JSON.stringify({ ...valid, sit: 'x' })), /a.*sit/);
 });

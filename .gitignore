@@ -2,6 +2,7 @@
 node_modules/
 dist/
 /_site/
+/_site.partial/
 
 # Test artifacts
 test-results/

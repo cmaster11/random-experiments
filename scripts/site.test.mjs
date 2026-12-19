@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -64,16 +64,39 @@ test('buildSite copies each site folder and adds index.html and .nojekyll', asyn
     },
     'code-only': { metadata: backend, files: { 'main.py': 'code' } },
   });
+  await symlink('app.js', join(root, 'experiments', 'with-page', 'dist', 'assets', 'link.js'));
   await buildSite(root, out);
   assert.deepEqual((await readdir(out)).sort(), ['.nojekyll', 'index.html', 'with-page']);
   assert.equal(await readFile(join(out, 'with-page', 'index.html'), 'utf8'), 'page');
   assert.equal(await readFile(join(out, 'with-page', 'assets', 'app.js'), 'utf8'), 'script');
+  const link = join(out, 'with-page', 'assets', 'link.js');
+  assert.ok((await lstat(link)).isFile());
+  assert.equal(await readFile(link, 'utf8'), 'script');
   assert.match(await readFile(join(out, 'index.html'), 'utf8'), /\.\/with-page\//);
 });
 
 test('buildSite fails when a declared site folder has no index.html', async (t) => {
-  const { root, out } = await createRepo(t, { 'not-built': { metadata: valid, files: {} } });
+  const { root, out } = await createRepo(t, {
+    built: { metadata: valid, files: { 'dist/index.html': 'page' } },
+    'not-built': { metadata: valid, files: {} },
+  });
+  await mkdir(out);
+  await writeFile(join(out, 'earlier.html'), 'earlier');
   await assert.rejects(buildSite(root, out), /"not-built".*dist\/index\.html/);
+  assert.deepEqual(await readdir(out), ['earlier.html']);
+  assert.deepEqual((await readdir(root)).sort(), ['_site', 'experiments']);
+});
+
+test('buildSite keeps the earlier output when a copy fails', async (t) => {
+  const { root, out } = await createRepo(t, {
+    a: { metadata: valid, files: { 'dist/index.html': 'page' } },
+  });
+  await mkdir(out);
+  await writeFile(join(out, 'earlier.html'), 'earlier');
+  await symlink('missing.js', join(root, 'experiments', 'a', 'dist', 'broken.js'));
+  await assert.rejects(buildSite(root, out), /broken\.js/);
+  assert.deepEqual(await readdir(out), ['earlier.html']);
+  assert.deepEqual((await readdir(root)).sort(), ['_site', 'experiments']);
 });
 
 test('buildSite leaves no file of an earlier build in the output', async (t) => {

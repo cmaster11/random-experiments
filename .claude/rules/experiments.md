@@ -14,13 +14,13 @@ paths:
 
 ## `experiment.json`
 
-| Field         | Value                                                  |
-| ------------- | ------------------------------------------------------ |
-| `title`       | One line, with single spaces between the words         |
-| `description` | One line, with single spaces between the words         |
-| `emoji`       | One emoji                                              |
-| `created`     | The date, as `YYYY-MM-DD`                              |
-| `site`        | The built static folder. Omit it when there is no page |
+| Field         | Value                                                                   |
+| ------------- | ----------------------------------------------------------------------- |
+| `title`       | One line of at most 40 characters, with single spaces between the words |
+| `description` | One line, with single spaces between the words                          |
+| `emoji`       | One emoji                                                               |
+| `created`     | The date, as `YYYY-MM-DD`                                               |
+| `site`        | The built static folder. Omit it when there is no page                  |
 
 `scripts/experiments.mjs` rejects any other field. After a change of `experiment.json`,
 run `mise run repo:index`.
